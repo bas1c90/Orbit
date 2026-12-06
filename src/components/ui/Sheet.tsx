@@ -1,0 +1,61 @@
+import clsx from 'clsx';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+
+/**
+ * iOS-artiges Modal: auf dem Smartphone als Bottom-Sheet, auf dem Desktop als zentrierter Dialog.
+ * Fokus wird eingefangen, Escape schließt, Hintergrund-Scroll gesperrt.
+ */
+export function Sheet({ open, onClose, title, children, left, right, size = 'md', labelledBy }: {
+  open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; left?: ReactNode; right?: ReactNode; size?: 'md' | 'lg'; labelledBy?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.activeElement as HTMLElement | null;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.stopPropagation(); onClose(); }
+      if (e.key === 'Tab' && ref.current) {
+        const f = ref.current.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+        if (!f.length) return;
+        const first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) { last.focus(); e.preventDefault(); }
+        else if (!e.shiftKey && document.activeElement === last) { first.focus(); e.preventDefault(); }
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    setTimeout(() => ref.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus(), 50);
+    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = ''; prev?.focus?.(); };
+  }, [open, onClose]);
+
+  if (!open) return null;
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center" role="dialog" aria-modal="true" aria-labelledby={labelledBy}>
+      <div className="absolute inset-0 bg-black/40 animate-fade-in" onClick={onClose} />
+      <div ref={ref}
+        className={clsx('relative flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-t-sheet bg-bg shadow-2xl animate-sheet-in dark:bg-[#1c1c1e]',
+          'md:max-h-[86vh] md:rounded-sheet md:animate-pop-in', size === 'lg' ? 'md:max-w-2xl' : 'md:max-w-lg')}>
+        <div className="mx-auto mt-1.5 h-[5px] w-9 shrink-0 rounded-full bg-fill/40 md:hidden" />
+        {(title || left || right) && (
+          <header className="relative flex h-12 shrink-0 items-center justify-between px-2">
+            <div className="z-10 min-w-[72px]">{left}</div>
+            <h2 id={labelledBy} className="pointer-events-none absolute inset-x-20 truncate text-center text-[17px] font-semibold">{title}</h2>
+            <div className="z-10 flex min-w-[72px] justify-end">{right}</div>
+          </header>
+        )}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2">{children}</div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+export function SheetButton({ children, onClick, bold, disabled, destructive }: { children: ReactNode; onClick: () => void; bold?: boolean; disabled?: boolean; destructive?: boolean }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled}
+      className={clsx('tap h-11 rounded-lg px-3 text-[17px] disabled:opacity-35', destructive ? 'text-ios-red' : 'text-accent', bold && 'font-semibold')}>
+      {children}
+    </button>
+  );
+}

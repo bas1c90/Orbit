@@ -1,0 +1,164 @@
+import { useSyncExternalStore } from 'react';
+
+// Kleine Einstellungen liegen in LocalStorage (synchron beim Start verfügbar, z. B. für das Theme).
+export type ThemeMode = 'dark' | 'light' | 'auto';
+export type AccentColor = 'blue' | 'indigo' | 'purple' | 'pink' | 'red' | 'orange' | 'green' | 'teal';
+
+export type WidgetId =
+  | 'overview' | 'progress' | 'tasks' | 'deadlines' | 'events' | 'goals' | 'milestones' | 'routines' | 'news' | 'notifications' | 'quick';
+
+export interface WidgetConfig { id: WidgetId; visible: boolean; size: 'full' | 'half' }
+
+export interface Interest { id: string; label: string; keywords: string[]; enabled: boolean; weight: number }
+
+export interface NotificationPrefs {
+  deadline_soon: boolean;
+  task_overdue: boolean;
+  daily_goal: boolean;
+  weekly_goal_missed: boolean;
+  news_digest: boolean;
+  milestone_upcoming: boolean;
+  event_upcoming: boolean;
+  reminder: boolean;
+  goal_overdue: boolean;
+  routine_reminder: boolean;
+  deadlineDays: number; // Vorlauf für "Deadline nähert sich"
+  browserPush: boolean;
+}
+
+export type QuickAction = 'task' | 'goal' | 'event' | 'routine' | 'news' | 'calendar';
+
+export interface Settings {
+  name: string;
+  theme: ThemeMode;
+  accent: AccentColor;
+  reduceMotion: boolean;
+  reduceTransparency: boolean;
+  textSize: 'small' | 'default' | 'large';
+  widgets: WidgetConfig[];
+  quickActions: QuickAction[];
+  interests: Interest[];
+  notifications: NotificationPrefs;
+  defaultPlanningView: 'tasks' | 'calendar' | 'routines';
+  defaultTaskView: 'today' | 'week' | 'all' | 'kanban' | 'calendar' | 'done' | 'overdue';
+  defaultCalendarView: 'day' | 'week' | 'month';
+  newsProxy: string; // optionaler CORS-Proxy / eigener Server-Endpunkt
+  newsAutoRefreshMinutes: number; // 0 = aus; nur während die App geöffnet ist
+  onboarded: boolean;
+}
+
+const I = (id: string, label: string, keywords: string[]): Interest => ({ id, label, keywords, enabled: true, weight: 1 });
+
+export const DEFAULT_INTERESTS: Interest[] = [
+  I('tech', 'IT & Technologie', ['technologie', 'technology', 'tech', 'chip', 'halbleiter', 'semiconductor', 'smartphone', 'internet', 'software', 'hardware', 'it-']),
+  I('ai', 'Künstliche Intelligenz', ['ki ', 'künstliche intelligenz', 'ai ', 'artificial intelligence', 'openai', 'anthropic', 'claude', 'chatgpt', 'gemini', 'llm', 'machine learning', 'neural', 'gpt']),
+  I('apple', 'Apple & Gadgets', ['apple', 'iphone', 'ipad', 'mac', 'macos', 'ios', 'watchos', 'airpods', 'vision pro', 'gadget', 'wearable', 'samsung', 'pixel']),
+  I('science', 'Wissenschaft & Forschung', ['wissenschaft', 'forschung', 'science', 'research', 'studie', 'study', 'physik', 'nasa', 'esa', 'raumfahrt', 'space', 'klima', 'biologie']),
+  I('health', 'Gesundheit & Fitness', ['gesundheit', 'health', 'fitness', 'ernährung', 'nutrition', 'training', 'medizin', 'medical', 'schlaf', 'sleep', 'workout']),
+  I('sports', 'Sport & American Football', ['nfl', 'american football', 'super bowl', 'quarterback', 'touchdown', 'sport', 'bundesliga', 'playoffs']),
+  I('gaming', 'Gaming', ['gaming', 'game', 'spiel', 'playstation', 'xbox', 'nintendo', 'switch', 'steam', 'esport']),
+  I('anime', 'Anime & Streaming', ['anime', 'manga', 'crunchyroll', 'netflix', 'streaming', 'disney+', 'prime video', 'serie', 'staffel', 'season']),
+  I('politics', 'Deutschland- & Weltpolitik', ['politik', 'politics', 'bundestag', 'bundesregierung', 'kanzler', 'wahl', 'election', 'eu ', 'nato', 'un ', 'regierung', 'government', 'minister']),
+  I('economy', 'Wirtschaft & Finanzen', ['wirtschaft', 'economy', 'finanzen', 'finance', 'börse', 'stock', 'dax', 'inflation', 'zins', 'ezb', 'fed', 'markt', 'market', 'aktie']),
+  I('energy', 'Energie & Industrie', ['energie', 'energy', 'industrie', 'industry', 'strom', 'solar', 'wind', 'wasserstoff', 'hydrogen', 'öl', 'gas', 'batterie', 'battery', 'automobil']),
+  I('dev', 'Softwareentwicklung', ['entwickler', 'developer', 'programming', 'programmierung', 'javascript', 'typescript', 'python', 'rust', 'github', 'open source', 'framework', 'api']),
+  I('cloud', 'Cloud & DevOps', ['cloud', 'aws', 'azure', 'google cloud', 'kubernetes', 'docker', 'devops', 'ci/cd', 'terraform', 'serverless']),
+  I('security', 'Cybersecurity', ['security', 'sicherheit', 'cyber', 'hacker', 'malware', 'ransomware', 'sicherheitslücke', 'vulnerability', 'cve', 'phishing', 'datenleck', 'breach']),
+  I('automation', 'Automatisierung', ['automatisierung', 'automation', 'robot', 'roboter', 'workflow', 'agent', 'rpa', 'no-code']),
+];
+
+export const ALL_WIDGETS: { id: WidgetId; label: string; description: string }[] = [
+  { id: 'overview', label: 'Tagesübersicht', description: 'Aufgaben, Termine und Routinen heute' },
+  { id: 'progress', label: 'Tagesfortschritt', description: 'Wie viel du heute geschafft hast' },
+  { id: 'tasks', label: 'Wichtigste Aufgaben', description: 'Top-Aufgaben für heute' },
+  { id: 'deadlines', label: 'Deadlines', description: 'Anstehende und überfällige Fristen' },
+  { id: 'events', label: 'Nächste Termine', description: 'Kommende Kalendereinträge' },
+  { id: 'goals', label: 'Aktive Ziele', description: 'Fortschritt deiner Ziele' },
+  { id: 'milestones', label: 'Meilensteine', description: 'Bevorstehende Meilensteine' },
+  { id: 'routines', label: 'Routinen heute', description: 'Gewohnheiten direkt abhaken' },
+  { id: 'news', label: 'Nachrichten', description: 'Top-Meldungen des Tages' },
+  { id: 'notifications', label: 'Benachrichtigungen', description: 'Wichtige Hinweise' },
+  { id: 'quick', label: 'Schnellzugriffe', description: 'Eigene Shortcuts' },
+];
+
+export const DEFAULT_SETTINGS: Settings = {
+  name: '',
+  theme: 'dark',
+  accent: 'blue',
+  reduceMotion: false,
+  reduceTransparency: false,
+  textSize: 'default',
+  widgets: [
+    { id: 'progress', visible: true, size: 'half' },
+    { id: 'overview', visible: true, size: 'half' },
+    { id: 'quick', visible: true, size: 'full' },
+    { id: 'tasks', visible: true, size: 'half' },
+    { id: 'events', visible: true, size: 'half' },
+    { id: 'deadlines', visible: true, size: 'half' },
+    { id: 'routines', visible: true, size: 'half' },
+    { id: 'goals', visible: true, size: 'half' },
+    { id: 'milestones', visible: true, size: 'half' },
+    { id: 'notifications', visible: true, size: 'half' },
+    { id: 'news', visible: true, size: 'half' },
+  ],
+  quickActions: ['task', 'goal', 'event', 'routine'],
+  interests: DEFAULT_INTERESTS,
+  notifications: {
+    deadline_soon: true, task_overdue: true, daily_goal: true, weekly_goal_missed: true, news_digest: true,
+    milestone_upcoming: true, event_upcoming: true, reminder: true, goal_overdue: true, routine_reminder: true,
+    deadlineDays: 2, browserPush: false,
+  },
+  defaultPlanningView: 'tasks',
+  defaultTaskView: 'today',
+  defaultCalendarView: 'month',
+  newsProxy: '',
+  newsAutoRefreshMinutes: 0,
+  onboarded: false,
+};
+
+const KEY = 'pcc.settings';
+let state: Settings = load();
+const listeners = new Set<() => void>();
+
+function load(): Settings {
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY) || '{}');
+    const merged: Settings = { ...DEFAULT_SETTINGS, ...raw, notifications: { ...DEFAULT_SETTINGS.notifications, ...(raw.notifications || {}) } };
+    // Neue Widgets ergänzen, falls nach einem Update hinzugekommen
+    const known = new Set(merged.widgets.map((w) => w.id));
+    for (const w of ALL_WIDGETS) if (!known.has(w.id)) merged.widgets.push({ id: w.id, visible: false, size: 'half' });
+    merged.widgets = merged.widgets.filter((w) => ALL_WIDGETS.some((a) => a.id === w.id));
+    return merged;
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+export function getSettings(): Settings {
+  return state;
+}
+export function setSettings(patch: Partial<Settings> | ((s: Settings) => Partial<Settings>)) {
+  const p = typeof patch === 'function' ? patch(state) : patch;
+  state = { ...state, ...p };
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* quota */ }
+  listeners.forEach((l) => l());
+}
+export function replaceSettings(s: Partial<Settings>) {
+  state = { ...DEFAULT_SETTINGS, ...s };
+  localStorage.setItem(KEY, JSON.stringify(state));
+  listeners.forEach((l) => l());
+}
+export function resetSettings() {
+  localStorage.removeItem(KEY);
+  state = load();
+  listeners.forEach((l) => l());
+}
+function subscribe(l: () => void) {
+  listeners.add(l);
+  const onStorage = (e: StorageEvent) => { if (e.key === KEY) { state = load(); l(); } };
+  window.addEventListener('storage', onStorage);
+  return () => { listeners.delete(l); window.removeEventListener('storage', onStorage); };
+}
+export function useSettings(): Settings {
+  return useSyncExternalStore(subscribe, getSettings);
+}

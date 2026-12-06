@@ -1,0 +1,85 @@
+import clsx from 'clsx';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { Icon } from '@/components/ui/Icon';
+import { NAV, PLANNING_SUB } from './nav';
+import { db } from '@/db/db';
+import { useSettings } from '@/lib/settings';
+
+function useUnread() {
+  return useLiveQuery(() => db.notifications.filter((n) => !n.read && !n.dismissed).count(), [], 0);
+}
+
+function Sidebar() {
+  const unread = useUnread();
+  const { name } = useSettings();
+  const loc = useLocation();
+  const link = (active: boolean) => clsx('flex h-9 items-center gap-3 rounded-lg px-2.5 text-[15px] font-medium transition-colors',
+    active ? 'bg-accent text-white' : 'text-label hover:bg-fill/15');
+  return (
+    <aside className="glass fixed inset-y-0 left-0 z-30 hidden w-[244px] flex-col pl-safe md:flex" style={{ boxShadow: 'inset -0.5px 0 0 var(--c-sep)' }} aria-label="Hauptnavigation">
+      <div className="flex h-16 items-center gap-2.5 px-5 pt-safe">
+        <img src="./icon.svg" alt="" className="h-8 w-8 rounded-[9px]" />
+        <div className="min-w-0">
+          <p className="text-[15px] font-semibold leading-tight">Command Center</p>
+          {name && <p className="truncate text-[12px] text-label3">{name}</p>}
+        </div>
+      </div>
+      <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-2">
+        {NAV.map((n) => (
+          <div key={n.to}>
+            <NavLink to={n.to} end={'end' in n} className={({ isActive }) => link(isActive && !(n.to === '/planung' && loc.pathname !== '/planung'))}>
+              <Icon name={n.icon} size={19} />{n.label}
+            </NavLink>
+            {n.to === '/planung' && (
+              <div className="ml-4 mt-0.5 space-y-0.5 border-l border-sep/30 pl-2">
+                {PLANNING_SUB.map((s) => (
+                  <NavLink key={s.to} to={s.to} className={({ isActive }) => clsx('flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-[14px] transition-colors', isActive ? 'bg-accent/15 font-semibold text-accent' : 'text-label2 hover:bg-fill/15')}>
+                    <Icon name={s.icon} size={16} />{s.label}
+                  </NavLink>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+      </nav>
+      <div className="space-y-0.5 px-3 pb-4">
+        <NavLink to="/benachrichtigungen" className={({ isActive }) => link(isActive)}>
+          <Icon name="Bell" size={19} /><span className="flex-1">Mitteilungen</span>
+          {unread > 0 && <span className="rounded-full bg-ios-red px-1.5 text-[12px] font-semibold text-white">{unread}</span>}
+        </NavLink>
+        <NavLink to="/einstellungen" className={({ isActive }) => link(isActive)}><Icon name="Settings" size={19} />Einstellungen</NavLink>
+      </div>
+    </aside>
+  );
+}
+
+function TabBar() {
+  return (
+    <nav className="glass hairline-t fixed inset-x-0 bottom-0 z-30 pb-safe md:hidden" aria-label="Hauptnavigation">
+      <div className="mx-auto flex h-[50px] max-w-lg items-stretch pl-safe pr-safe">
+        {NAV.map((n) => (
+          <NavLink key={n.to} to={n.to} end={'end' in n}
+            className={({ isActive }) => clsx('flex flex-1 flex-col items-center justify-center gap-0.5 pt-1 text-[10px] font-medium transition-colors', isActive ? 'text-accent' : 'text-label3')}>
+            {({ isActive }) => (<><Icon name={n.icon} size={24} strokeWidth={isActive ? 2.2 : 1.8} /><span>{n.label}</span></>)}
+          </NavLink>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+export function AppShell() {
+  return (
+    <div className="min-h-full">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[90] focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-white">Zum Inhalt springen</a>
+      <Sidebar />
+      <main id="main" className="min-h-full pb-[calc(50px+env(safe-area-inset-bottom)+16px)] md:pb-10 md:pl-[244px]">
+        <Outlet />
+      </main>
+      <TabBar />
+    </div>
+  );
+}
+
+export { useUnread };

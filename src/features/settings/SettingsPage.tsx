@@ -1,0 +1,336 @@
+import { useEffect, useRef, useState } from 'react';
+import clsx from 'clsx';
+import { useNavigate, useParams } from 'react-router-dom';
+import { Page } from '@/components/layout/Page';
+import { Button, List, Row, Segmented, Toggle } from '@/components/ui/primitives';
+import { SelectField, TextField, ToggleField } from '@/components/ui/fields';
+import { Icon } from '@/components/ui/Icon';
+import { useFeedback } from '@/components/ui/feedback';
+import { ALL_WIDGETS, DEFAULT_INTERESTS, setSettings, useSettings, type AccentColor, type Interest, type NotificationPrefs } from '@/lib/settings';
+import { downloadBlob, exportData, importData, listSnapshots, localSnapshot, getSnapshot, resetAll, storageEstimate } from '@/lib/backup';
+import { rescoreAll } from '@/lib/news/service';
+import { requestPersistentStorage } from '@/db/db';
+import { KIND_META } from '@/features/notifications/NotificationsPage';
+import { syncNotifications } from '@/lib/notifications';
+import { formatDateTime } from '@/lib/date';
+import { uid } from '@/lib/id';
+import type { NotificationKind } from '@/types';
+
+const ACCENTS: { id: AccentColor; cls: string; label: string }[] = [
+  { id: 'blue', cls: 'bg-ios-blue', label: 'Blau' }, { id: 'indigo', cls: 'bg-ios-indigo', label: 'Indigo' }, { id: 'purple', cls: 'bg-ios-purple', label: 'Lila' },
+  { id: 'pink', cls: 'bg-ios-pink', label: 'Pink' }, { id: 'red', cls: 'bg-ios-red', label: 'Rot' }, { id: 'orange', cls: 'bg-ios-orange', label: 'Orange' },
+  { id: 'green', cls: 'bg-ios-green', label: 'Grün' }, { id: 'teal', cls: 'bg-ios-teal', label: 'Türkis' },
+];
+
+const SECTIONS: Record<string, string> = {
+  darstellung: 'Darstellung', startseite: 'Startseite', interessen: 'Interessen & News-Themen', news: 'News-Quellen & Abruf',
+  mitteilungen: 'Mitteilungen', ansichten: 'Standardansichten', daten: 'Daten & Sicherung', datenschutz: 'Datenschutz & Speicherung',
+};
+
+export function SettingsPage() {
+  const { section } = useParams();
+  if (section && SECTIONS[section]) {
+    return (
+      <Page title={SECTIONS[section]} back={{ label: 'Einstellungen', to: '/einstellungen' }} largeTitle={false}>
+        <div className="pt-4">
+          {section === 'darstellung' && <Appearance />}
+          {section === 'startseite' && <HomeSettings />}
+          {section === 'interessen' && <Interests />}
+          {section === 'news' && <NewsSettings />}
+          {section === 'mitteilungen' && <NotificationSettings />}
+          {section === 'ansichten' && <DefaultViews />}
+          {section === 'daten' && <DataSettings />}
+          {section === 'datenschutz' && <Privacy />}
+        </div>
+      </Page>
+    );
+  }
+  return <SettingsRoot />;
+}
+
+function SettingsRoot() {
+  const s = useSettings();
+  const nav = useNavigate();
+  const go = (p: string) => () => nav(`/einstellungen/${p}`);
+  return (
+    <Page title="Einstellungen" back={{ label: 'Zurück' }}>
+      <List>
+        <div className="flex items-center gap-4 px-4 py-3">
+          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-gradient-to-br from-ios-blue to-ios-purple text-[22px] font-semibold text-white">
+            {(s.name || '?').slice(0, 1).toUpperCase()}
+          </span>
+          <input className="input text-[20px] font-semibold" placeholder="Dein Name" value={s.name} maxLength={40} onChange={(e) => setSettings({ name: e.target.value })} aria-label="Dein Name" />
+        </div>
+      </List>
+      <List header="Personalisierung">
+        <Row icon="SunMoon" iconBg="ios-blue" title="Darstellung" value={s.theme === 'dark' ? 'Dunkel' : s.theme === 'light' ? 'Hell' : 'Automatisch'} chevron onClick={go('darstellung')} />
+        <Row icon="LayoutGrid" iconBg="ios-indigo" title="Startseite & Widgets" chevron onClick={go('startseite')} />
+        <Row icon="PanelsTopLeft" iconBg="ios-teal" title="Standardansichten" chevron onClick={go('ansichten')} />
+        <Row icon="Bell" iconBg="ios-red" title="Mitteilungen" chevron onClick={go('mitteilungen')} />
+      </List>
+      <List header="News">
+        <Row icon="Sparkles" iconBg="ios-purple" title="Interessen & Themen" value={s.interests.filter((i) => i.enabled).length} chevron onClick={go('interessen')} />
+        <Row icon="Rss" iconBg="ios-orange" title="Quellen & Abruf" chevron onClick={go('news')} />
+      </List>
+      <List header="Daten">
+        <Row icon="HardDrive" iconBg="ios-gray" title="Daten & Sicherung" chevron onClick={go('daten')} />
+        <Row icon="ShieldCheck" iconBg="ios-green" title="Datenschutz & Speicherung" chevron onClick={go('datenschutz')} />
+      </List>
+      <p className="pb-6 text-center text-[13px] text-label3">Personal Command Center · Version 1.0<br />Alle Daten bleiben auf diesem Gerät.</p>
+    </Page>
+  );
+}
+
+function Appearance() {
+  const s = useSettings();
+  return (
+    <>
+      <List header="Erscheinungsbild">
+        <div className="grid grid-cols-3 gap-3 p-4">
+          {([['light', 'Hell', 'Sun'], ['dark', 'Dunkel', 'Moon'], ['auto', 'Automatisch', 'SunMoon']] as const).map(([v, l, i]) => (
+            <button key={v} aria-pressed={s.theme === v} onClick={() => setSettings({ theme: v })} className="flex flex-col items-center gap-2">
+              <span className={clsx('grid h-20 w-full place-items-center rounded-xl border-2', v === 'light' ? 'bg-[#f2f2f7] text-black' : v === 'dark' ? 'bg-black text-white' : 'bg-gradient-to-r from-[#f2f2f7] to-black text-ios-gray', s.theme === v ? 'border-accent' : 'border-sep/30')}>
+                <Icon name={i} size={26} />
+              </span>
+              <span className={clsx('text-[14px]', s.theme === v && 'font-semibold text-accent')}>{l}</span>
+            </button>
+          ))}
+        </div>
+      </List>
+      <List header="Akzentfarbe">
+        <div className="flex flex-wrap justify-between gap-2 p-4">
+          {ACCENTS.map((a) => (
+            <button key={a.id} aria-label={a.label} aria-pressed={s.accent === a.id} onClick={() => setSettings({ accent: a.id })}
+              className={clsx('grid h-9 w-9 place-items-center rounded-full text-white', a.cls)}>{s.accent === a.id && <Icon name="Check" size={18} strokeWidth={3} />}</button>
+          ))}
+        </div>
+      </List>
+      <List header="Text & Bewegung">
+        <div className="px-4 py-3">
+          <p className="mb-2 text-[17px]">Textgröße</p>
+          <Segmented value={s.textSize} onChange={(v) => setSettings({ textSize: v })} options={[{ value: 'small', label: 'Klein' }, { value: 'default', label: 'Standard' }, { value: 'large', label: 'Groß' }]} />
+        </div>
+        <ToggleField label="Bewegung reduzieren" checked={s.reduceMotion} onChange={(v) => setSettings({ reduceMotion: v })} />
+        <ToggleField label="Transparenz reduzieren" checked={s.reduceTransparency} onChange={(v) => setSettings({ reduceTransparency: v })} />
+      </List>
+    </>
+  );
+}
+
+function HomeSettings() {
+  const s = useSettings();
+  const nav = useNavigate();
+  return (
+    <>
+      <List header="Widgets" footer="Reihenfolge und Breite lassen sich direkt auf der Startseite über das Raster-Symbol anpassen.">
+        {s.widgets.map((w) => {
+          const m = ALL_WIDGETS.find((a) => a.id === w.id)!;
+          return <ToggleField key={w.id} label={m.label} checked={w.visible} onChange={(v) => setSettings({ widgets: s.widgets.map((x) => x.id === w.id ? { ...x, visible: v } : x) })} />;
+        })}
+      </List>
+      <Button block variant="tinted" icon="LayoutGrid" onClick={() => nav('/')}>Zur Startseite</Button>
+    </>
+  );
+}
+
+function DefaultViews() {
+  const s = useSettings();
+  return (
+    <List footer="Legt fest, womit die Bereiche beim Öffnen starten.">
+      <SelectField label="Planung startet mit" value={s.defaultPlanningView} onChange={(v) => setSettings({ defaultPlanningView: v })}
+        options={[{ value: 'tasks', label: 'Aufgaben' }, { value: 'calendar', label: 'Kalender' }, { value: 'routines', label: 'Routinen' }]} />
+      <SelectField label="Aufgaben-Ansicht" value={s.defaultTaskView} onChange={(v) => setSettings({ defaultTaskView: v })}
+        options={[{ value: 'today', label: 'Heute' }, { value: 'week', label: 'Woche' }, { value: 'all', label: 'Alle' }, { value: 'kanban', label: 'Kanban' }, { value: 'calendar', label: 'Kalender' }, { value: 'overdue', label: 'Überfällig' }, { value: 'done', label: 'Erledigt' }]} />
+      <SelectField label="Kalender-Ansicht" value={s.defaultCalendarView} onChange={(v) => setSettings({ defaultCalendarView: v })}
+        options={[{ value: 'day', label: 'Tag' }, { value: 'week', label: 'Woche' }, { value: 'month', label: 'Monat' }]} />
+    </List>
+  );
+}
+
+function Interests() {
+  const s = useSettings();
+  const { toast } = useFeedback();
+  const [editing, setEditing] = useState<string | null>(null);
+  const [newLabel, setNewLabel] = useState('');
+  const update = (list: Interest[]) => { setSettings({ interests: list }); rescoreAll(); };
+  return (
+    <>
+      <List header="Deine Interessen" footer="Schlüsselwörter bestimmen, welche Artikel einem Thema zugeordnet und wie relevant sie bewertet werden. Gewichtung: wie stark das Thema in die Relevanz einfließt.">
+        {s.interests.map((i) => (
+          <div key={i.id} className="px-4 py-2.5">
+            <div className="flex items-center gap-3">
+              <button className="min-w-0 flex-1 text-left" onClick={() => setEditing(editing === i.id ? null : i.id)} aria-expanded={editing === i.id}>
+                <span className="block text-[17px]">{i.label}</span>
+                <span className="block truncate text-[12px] text-label3">{i.keywords.join(', ') || 'Keine Schlüsselwörter'}</span>
+              </button>
+              <Toggle checked={i.enabled} label={i.label} onChange={(v) => update(s.interests.map((x) => x.id === i.id ? { ...x, enabled: v } : x))} />
+            </div>
+            {editing === i.id && (
+              <div className="mt-3 space-y-3 animate-fade-in">
+                <textarea className="w-full rounded-lg bg-fill/15 p-2 text-[15px]" rows={3} defaultValue={i.keywords.join(', ')} aria-label="Schlüsselwörter, kommagetrennt"
+                  onBlur={(e) => update(s.interests.map((x) => x.id === i.id ? { ...x, keywords: e.target.value.split(',').map((k) => k.trim().toLowerCase()).filter(Boolean) } : x))} />
+                <div className="flex items-center gap-3 text-[15px]">
+                  <span>Gewichtung</span>
+                  <Segmented size="sm" className="flex-1" value={String(i.weight)} onChange={(v) => update(s.interests.map((x) => x.id === i.id ? { ...x, weight: Number(v) } : x))}
+                    options={[{ value: '0.5', label: 'Niedrig' }, { value: '1', label: 'Normal' }, { value: '1.5', label: 'Hoch' }, { value: '2', label: 'Sehr hoch' }]} />
+                </div>
+                {!DEFAULT_INTERESTS.some((d) => d.id === i.id) && (
+                  <Button size="sm" variant="destructive" onClick={() => update(s.interests.filter((x) => x.id !== i.id))}>Thema entfernen</Button>
+                )}
+              </div>
+            )}
+          </div>
+        ))}
+      </List>
+      <List header="Eigenes Thema">
+        <TextField label="Neues Thema" value={newLabel} onChange={setNewLabel} placeholder="z. B. Elektromobilität" />
+        <div className="px-4 py-2.5">
+          <Button block variant="tinted" icon="Plus" disabled={!newLabel.trim()} onClick={() => {
+            update([...s.interests, { id: `c-${uid().slice(0, 8)}`, label: newLabel.trim(), keywords: [newLabel.trim().toLowerCase()], enabled: true, weight: 1 }]);
+            setNewLabel(''); toast('Thema hinzugefügt');
+          }}>Hinzufügen</Button>
+        </div>
+      </List>
+      <Button block variant="gray" onClick={() => update(DEFAULT_INTERESTS)}>Standard-Interessen wiederherstellen</Button>
+    </>
+  );
+}
+
+function NewsSettings() {
+  const s = useSettings();
+  const [proxy, setProxy] = useState(s.newsProxy);
+  const [err, setErr] = useState('');
+  const { toast } = useFeedback();
+  const save = () => {
+    if (proxy.trim()) { try { new URL(proxy.replace('{url}', 'x')); } catch { setErr('Ungültige URL.'); return; } }
+    setErr(''); setSettings({ newsProxy: proxy.trim() }); toast('Gespeichert');
+  };
+  return (
+    <>
+      <List header="Proxy / Server-Endpunkt" footer={err ? <span className="text-ios-red">{err}</span> : <>Browser dürfen viele Feeds aus Sicherheitsgründen (CORS) nicht direkt laden. Trage hier einen <b>eigenen</b> Proxy oder Server ein, z. B. <code>https://dein-server.de/feed?url=</code> oder mit Platzhalter <code>…?u={'{url}'}</code>. Nur die Feed-URL wird übermittelt. Nutze nur Dienste, denen du vertraust.</>}>
+        <TextField label="Proxy-URL" value={proxy} onChange={setProxy} placeholder="https://…" type="url" inputMode="url" />
+        <div className="px-4 py-2.5"><Button block variant="tinted" onClick={save}>Speichern</Button></div>
+      </List>
+      <List header="Automatische Aktualisierung" footer="Aktualisiert nur, solange die App geöffnet ist. Eine Hintergrund-Aktualisierung bei geschlossener App benötigt einen Server (vorbereitet).">
+        <SelectField label="Intervall" value={String(s.newsAutoRefreshMinutes)} onChange={(v) => setSettings({ newsAutoRefreshMinutes: Number(v) })}
+          options={[{ value: '0', label: 'Aus (manuell)' }, { value: '30', label: 'Alle 30 Min.' }, { value: '60', label: 'Stündlich' }, { value: '180', label: 'Alle 3 Std.' }]} />
+      </List>
+    </>
+  );
+}
+
+function NotificationSettings() {
+  const s = useSettings();
+  const { toast } = useFeedback();
+  const perm = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
+  const set = (p: Partial<NotificationPrefs>) => { setSettings({ notifications: { ...s.notifications, ...p } }); setTimeout(syncNotifications, 0); };
+  const enablePush = async (v: boolean) => {
+    if (!v) return set({ browserPush: false });
+    if (perm === 'unsupported') { toast('Browser unterstützt keine Mitteilungen'); return; }
+    const r = await Notification.requestPermission();
+    if (r === 'granted') { set({ browserPush: true }); toast('Browser-Mitteilungen aktiviert'); } else toast('Berechtigung abgelehnt');
+  };
+  return (
+    <>
+      <List header="Arten" footer="Mitteilungen werden lokal aus deinen Daten erzeugt.">
+        {(Object.keys(KIND_META) as NotificationKind[]).map((k) => (
+          <ToggleField key={k} label={KIND_META[k].label} icon={KIND_META[k].icon} iconBg={KIND_META[k].color.replace('bg-', '')} checked={s.notifications[k]} onChange={(v) => set({ [k]: v } as Partial<NotificationPrefs>)} />
+        ))}
+      </List>
+      <List header="Vorlauf">
+        <SelectField label="Deadline-Hinweis" value={String(s.notifications.deadlineDays)} onChange={(v) => set({ deadlineDays: Number(v) })}
+          options={[0, 1, 2, 3, 5, 7].map((n) => ({ value: String(n), label: n === 0 ? 'Am Tag selbst' : `${n} ${n === 1 ? 'Tag' : 'Tage'} vorher` }))} />
+      </List>
+      <List header="Browser-Mitteilungen" footer={<>Status: {perm === 'granted' ? 'erlaubt' : perm === 'denied' ? 'blockiert (in den Browser-Einstellungen ändern)' : perm === 'unsupported' ? 'nicht unterstützt' : 'nicht angefragt'}. Funktioniert, solange die App geöffnet oder im Hintergrund aktiv ist. Echte Push-Nachrichten bei geschlossener App erfordern einen Push-Server (Web Push/VAPID) – die App ist dafür vorbereitet. Auf dem iPhone nur nach „Zum Home-Bildschirm“ (iOS 16.4+).</>}>
+        <ToggleField label="Systemmitteilungen" checked={s.notifications.browserPush && perm === 'granted'} onChange={enablePush} />
+      </List>
+    </>
+  );
+}
+
+function fmtBytes(b?: number) {
+  if (b === undefined) return '–';
+  if (b < 1024 * 1024) return `${(b / 1024).toFixed(0)} KB`;
+  return `${(b / 1024 / 1024).toFixed(1)} MB`;
+}
+
+function DataSettings() {
+  const { toast, confirm } = useFeedback();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [mode, setMode] = useState<'merge' | 'replace'>('merge');
+  const [snaps, setSnaps] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { listSnapshots().then(setSnaps); }, []);
+
+  const doExport = async () => {
+    const blob = await exportData();
+    downloadBlob(blob, `command-center-backup-${new Date().toISOString().slice(0, 10)}.json`);
+    localStorage.setItem('pcc.lastExport', new Date().toISOString());
+    toast('Export erstellt', { icon: 'Download' });
+  };
+  const doImport = async (f: File) => {
+    if (mode === 'replace' && !(await confirm({ title: 'Daten ersetzen?', message: 'Alle aktuellen Daten werden durch die Sicherung ersetzt.', confirmLabel: 'Ersetzen', destructive: true }))) return;
+    setBusy(true);
+    try {
+      const r = await importData(f, mode);
+      const total = Object.values(r.counts).reduce((a, b) => a + b, 0);
+      toast(`${total} Einträge importiert`, { icon: 'Upload' });
+    } catch (e) { toast((e as Error).message, { icon: 'AlertCircle' }); } finally { setBusy(false); }
+  };
+  const last = localStorage.getItem('pcc.lastExport');
+  const lastSnap = localStorage.getItem('pcc.lastSnapshot');
+  return (
+    <>
+      <List header="Exportieren" footer={last ? `Letzter Export: ${formatDateTime(last)}` : 'Speichert alle Ziele, Aufgaben, Termine, Routinen, Artikel und Einstellungen als JSON-Datei.'}>
+        <Row icon="Download" iconBg="ios-blue" title="Alle Daten exportieren" onClick={doExport} chevron />
+      </List>
+      <List header="Importieren" footer="Zusammenführen: vorhandene Einträge mit gleicher ID werden aktualisiert, andere bleiben erhalten.">
+        <div className="px-4 py-3"><Segmented value={mode} onChange={setMode} options={[{ value: 'merge', label: 'Zusammenführen' }, { value: 'replace', label: 'Ersetzen' }]} /></div>
+        <Row icon="Upload" iconBg="ios-green" title={busy ? 'Importiere …' : 'Sicherung importieren'} onClick={() => fileRef.current?.click()} chevron />
+        <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) doImport(f); e.target.value = ''; }} />
+      </List>
+      <List header="Lokale Datensicherung" footer={`Automatischer Schnappschuss einmal täglich beim Öffnen (die letzten 7 werden aufbewahrt).${lastSnap ? ` Zuletzt: ${formatDateTime(lastSnap)}` : ''}`}>
+        <Row icon="Archive" iconBg="ios-orange" title="Jetzt Schnappschuss erstellen" onClick={async () => { await localSnapshot(); setSnaps(await listSnapshots()); toast('Schnappschuss gespeichert'); }} />
+        {snaps.map((u) => (
+          <Row key={u} title={u.split('/').pop()!.replace('.json', '')} subtitle="Herunterladen" icon="FileJson" iconBg="ios-gray"
+            onClick={async () => { const b = await getSnapshot(u); if (b) downloadBlob(b, `command-center-${u.split('/').pop()}`); }} />
+        ))}
+      </List>
+      <List header="Zurücksetzen">
+        <Row icon="Trash2" iconBg="ios-red" title="Alle Daten löschen" destructive onClick={async () => {
+          if (await confirm({ title: 'Wirklich alles löschen?', message: 'Alle Daten und Einstellungen werden unwiderruflich von diesem Gerät entfernt. Exportiere vorher eine Sicherung.', confirmLabel: 'Alles löschen', destructive: true })) {
+            await resetAll(); toast('Alle Daten gelöscht'); setTimeout(() => location.reload(), 600);
+          }
+        }} />
+      </List>
+    </>
+  );
+}
+
+function Privacy() {
+  const [est, setEst] = useState<{ usage?: number; quota?: number; persisted?: boolean }>({});
+  const { toast } = useFeedback();
+  useEffect(() => { storageEstimate().then(setEst); }, []);
+  return (
+    <>
+      <List header="Speicher">
+        <Row title="Belegt" value={fmtBytes(est.usage)} />
+        <Row title="Verfügbar (Browser-Kontingent)" value={fmtBytes(est.quota)} />
+        <Row title="Dauerhafter Speicher" value={est.persisted ? 'Aktiv' : 'Nicht garantiert'}
+          right={!est.persisted ? <Button size="sm" variant="tinted" onClick={async () => { const ok = await requestPersistentStorage(); setEst(await storageEstimate()); toast(ok ? 'Dauerhafter Speicher aktiv' : 'Browser hat abgelehnt – regelmäßig exportieren'); }}>Anfragen</Button> : undefined} />
+      </List>
+      <div className="card mb-7 space-y-3 p-4 text-[15px] leading-relaxed">
+        <p className="flex items-center gap-2 font-semibold"><Icon name="ShieldCheck" size={18} className="text-ios-green" />So werden deine Daten behandelt</p>
+        <ul className="list-disc space-y-1.5 pl-5 text-label2">
+          <li>Alle persönlichen Daten (Ziele, Aufgaben, Termine, Routinen, Verlauf) liegen ausschließlich in der IndexedDB dieses Browsers.</li>
+          <li>Kleine Einstellungen (Theme, Widgets, Interessen) liegen im LocalStorage.</li>
+          <li>Es gibt keinen Server, kein Konto, kein Tracking, keine Analyse-Tools und keine Werbung.</li>
+          <li>Externe Verbindungen entstehen nur beim Abruf von News-Feeds, die du selbst hinzugefügt hast – dabei wird ausschließlich die Feed-URL angefragt. Quellen werden bei jedem Artikel angezeigt.</li>
+          <li>Beim Öffnen eines Original-Artikels verlässt du die App; es gelten die Datenschutzbestimmungen der jeweiligen Website.</li>
+          <li>Du kannst alle Daten jederzeit exportieren, importieren und vollständig löschen.</li>
+          <li>Private Fenster oder das Löschen von Website-Daten entfernen auch die App-Daten. Für Sicherheit regelmäßig exportieren.</li>
+        </ul>
+      </div>
+    </>
+  );
+}
