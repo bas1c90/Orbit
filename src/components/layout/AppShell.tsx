@@ -82,10 +82,10 @@ function TabBar() {
 
 export function AppShell() {
   return (
-    <div className="min-h-full">
+    <div className="min-h-screen supports-[min-height:100lvh]:min-h-[100lvh]">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[90] focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-white">Zum Inhalt springen</a>
       <Sidebar />
-      <main id="main" className="min-h-full pb-[calc(50px+env(safe-area-inset-bottom)+16px)] md:pb-10 md:pl-[244px]">
+      <main id="main" className="min-h-screen supports-[min-height:100lvh]:min-h-[100lvh] pb-[calc(50px+env(safe-area-inset-bottom)+16px)] md:pb-10 md:pl-[244px]">
         <Outlet />
       </main>
       <TabBar />

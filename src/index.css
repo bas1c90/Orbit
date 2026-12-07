@@ -46,7 +46,11 @@
 [data-text='small'] { font-size: 15px; }
 [data-text='large'] { font-size: 18px; }
 
-html, body, #root { height: 100%; }
+/* iOS-Home-Bildschirm-App: Mit durchsichtiger Statusleiste rechnet iOS die Seitenhöhe ohne die Statusleiste.
+   Ist eine Seite kurz, rutschen unten fixierte Elemente (Tab-Leiste) um genau diese Höhe nach oben.
+   Deshalb die Mindesthöhe um die Statusleiste erweitern und am großen Viewport (lvh) ausrichten. */
+html { min-height: calc(100% + env(safe-area-inset-top)); }
+body, #root { min-height: 100vh; min-height: 100lvh; }
 html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 body {
   @apply bg-bg text-label antialiased;
