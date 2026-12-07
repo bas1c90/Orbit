@@ -8,7 +8,7 @@ import { Icon } from '@/components/ui/Icon';
 import { useFeedback } from '@/components/ui/feedback';
 import { ALL_WIDGETS, DEFAULT_INTERESTS, setSettings, useSettings, type AccentColor, type Interest, type NotificationPrefs } from '@/lib/settings';
 import { downloadBlob, exportData, importData, listSnapshots, localSnapshot, getSnapshot, resetAll, storageEstimate } from '@/lib/backup';
-import { rescoreAll } from '@/lib/news/service';
+import { rescoreAll, diagnoseProxy } from '@/lib/news/service';
 import { requestPersistentStorage } from '@/db/db';
 import { KIND_META } from '@/features/notifications/NotificationsPage';
 import { syncNotifications } from '@/lib/notifications';
@@ -310,7 +310,10 @@ function NewsSettings() {
   const s = useSettings();
   const [proxy, setProxy] = useState(s.newsProxy);
   const [err, setErr] = useState('');
+  const [diag, setDiag] = useState<{ ok: boolean; message: string } | null>(null);
+  const [testing, setTesting] = useState(false);
   const { toast } = useFeedback();
+  const runTest = async () => { setTesting(true); setDiag(null); try { setDiag(await diagnoseProxy(proxy)); } finally { setTesting(false); } };
   const save = () => {
     if (proxy.trim()) { try { new URL(proxy.replace('{url}', 'x')); } catch { setErr('Ungültige URL.'); return; } }
     setErr(''); setSettings({ newsProxy: proxy.trim() }); toast('Gespeichert');
@@ -319,7 +322,11 @@ function NewsSettings() {
     <>
       <List header="Proxy / Server-Endpunkt" footer={err ? <span className="text-ios-red">{err}</span> : <>Browser dürfen viele Feeds aus Sicherheitsgründen (CORS) nicht direkt laden. Trage hier einen <b>eigenen</b> Proxy oder Server ein, z. B. <code>https://dein-server.de/feed?url=</code> oder mit Platzhalter <code>…?u={'{url}'}</code>. Nur die Feed-URL wird übermittelt. Nutze nur Dienste, denen du vertraust.</>}>
         <TextField label="Proxy-URL" value={proxy} onChange={setProxy} placeholder="https://…" type="url" inputMode="url" />
-        <div className="px-4 py-2.5"><Button block variant="tinted" onClick={save}>Speichern</Button></div>
+        <div className="flex gap-2 px-4 py-2.5">
+          <Button block variant="tinted" onClick={save}>Speichern</Button>
+          <Button block variant="gray" icon="ShieldCheck" onClick={runTest} disabled={testing || !proxy.trim()}>{testing ? 'Teste …' : 'Proxy testen'}</Button>
+        </div>
+        {diag && <p role="status" className={`px-4 pb-3 text-[14px] leading-snug ${diag.ok ? 'text-ios-green' : 'text-ios-red'}`}>{diag.message}</p>}
       </List>
       <List header="Automatische Aktualisierung" footer="Aktualisiert nur, solange die App geöffnet ist. Eine Hintergrund-Aktualisierung bei geschlossener App benötigt einen Server (vorbereitet).">
         <SelectField label="Intervall" value={String(s.newsAutoRefreshMinutes)} onChange={(v) => setSettings({ newsAutoRefreshMinutes: Number(v) })}

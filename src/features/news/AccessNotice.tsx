@@ -36,8 +36,12 @@ export function AccessNotice({ sources, onNavigate }: { sources: NewsSource[]; o
           Weiterleitungs-Server lösen, den du in den <Link to="/einstellungen/news" onClick={onNavigate} className="font-medium text-accent">News-Einstellungen</Link> einträgst.
         </p>
       )}
-      {proxy && <p className="text-label2">Dein eingetragener Proxy antwortet nicht oder nicht korrekt. Prüfe die Adresse in den <Link to="/einstellungen/news" onClick={onNavigate} className="font-medium text-accent">News-Einstellungen</Link>.</p>}
+      {proxy && <p className="text-label2">Dein eingetragener Proxy antwortet nicht oder nicht korrekt. Mit „Proxy testen“ in den <Link to="/einstellungen/news" onClick={onNavigate} className="font-medium text-accent">News-Einstellungen</Link> findest du die Ursache.</p>}
       {!(cors > 0 && !newsProxy) && !proxy && <p className="text-label2">Die Quellen antworten nicht oder liefern keinen gültigen Feed. Versuche es später erneut.</p>}
+      <ul className="mt-2 space-y-0.5 text-[13px] text-label3">
+        {failing.slice(0, 4).map((s) => <li key={s.id} className="truncate"><span className="text-label2">{s.name}:</span> {s.lastError}</li>)}
+        {failing.length > 4 && <li>… und {failing.length - 4} weitere</li>}
+      </ul>
     </div>
   );
 }

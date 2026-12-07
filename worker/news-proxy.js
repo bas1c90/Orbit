@@ -27,6 +27,8 @@ function blockedHost(host) {
 export default {
   async fetch(request, env, ctx) {
     const origin = request.headers.get('Origin') || '';
+    // Ohne Parameter: kurzer Funktionstest im Browser (gibt nichts weiter preis)
+    if (!new URL(request.url).searchParams.has('url')) return new Response('Orbit-Proxy läuft. Erlaubte App: ' + ALLOWED_ORIGIN, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
     if (origin !== ALLOWED_ORIGIN) return new Response('Forbidden', { status: 403 });
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors(origin) });
     if (request.method !== 'GET') return new Response('Method not allowed', { status: 405, headers: cors(origin) });
@@ -40,11 +42,21 @@ export default {
     const key = new Request(url.toString());
     let res = await cache.match(key);
     if (!res) {
-      const upstream = await fetch(url.toString(), {
-        headers: { 'User-Agent': 'PersonalCommandCenter-NewsProxy/1.0', 'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml, application/json;q=0.9, */*;q=0.5' },
-        redirect: 'follow',
-        cf: { cacheTtl: 600 },
-      });
+      let upstream;
+      try {
+        upstream = await fetch(url.toString(), {
+          headers: {
+            // Viele Seiten blockieren unbekannte Programme – daher eine übliche Browser-Kennung
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+            'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml, text/html;q=0.9, application/json;q=0.9, */*;q=0.5',
+            'Accept-Language': 'de-DE,de;q=0.9,en;q=0.8',
+          },
+          redirect: 'follow',
+          cf: { cacheTtl: 600 },
+        });
+      } catch (e) {
+        return new Response('Upstream unreachable', { status: 502, headers: cors(origin) });
+      }
       const len = Number(upstream.headers.get('content-length') || 0);
       if (len > MAX_BYTES) return new Response('Too large', { status: 413, headers: cors(origin) });
       const body = await upstream.arrayBuffer();

@@ -19,7 +19,7 @@ function proxied(url: string): string | null {
 }
 
 export class FeedError extends Error {
-  constructor(public kind: FeedErrorKind, message: string) { super(message); }
+  constructor(public kind: FeedErrorKind, message: string, public status?: number, public body?: string) { super(message); }
 }
 
 /** Kurze, verständliche Fehlertexte für die Oberfläche */
@@ -56,7 +56,10 @@ async function fetchText(url: string, timeoutMs = 15000): Promise<string> {
       if (await wasCspBlocked(url)) throw new FeedError('sandbox', FEED_ERROR_TEXT.sandbox);
       throw new FeedError('cors', FEED_ERROR_TEXT.cors);
     }
-    if (!res.ok) throw new FeedError('http', `${FEED_ERROR_TEXT.http} (HTTP ${res.status})`);
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      throw new FeedError('http', `${FEED_ERROR_TEXT.http} (HTTP ${res.status})`, res.status, body.slice(0, 200));
+    }
     return await res.text();
   } finally {
     clearTimeout(timer);
@@ -71,10 +74,39 @@ export async function fetchWithFallback(url: string, timeoutMs = 15000): Promise
     const p = proxied(url);
     if (!p || (e as FeedError).kind === 'sandbox' || (e as FeedError).kind === 'http') throw e;
     try { return await fetchText(p, timeoutMs); } catch (e2) {
-      const k = (e2 as FeedError).kind;
-      throw k === 'sandbox' || k === 'timeout' ? e2 : new FeedError('proxy', `${FEED_ERROR_TEXT.proxy}: ${(e2 as Error).message}`);
+      const fe = e2 as FeedError;
+      if (fe.kind === 'sandbox' || fe.kind === 'timeout') throw fe;
+      if (fe.kind === 'http') {
+        // Der Proxy hat geantwortet – der Fehler kommt meist von der Nachrichtenseite selbst.
+        if (fe.status === 400 && /bad url/i.test(fe.body || '')) throw new FeedError('proxy', 'Proxy-Adresse unvollständig – sie muss auf ?url={url} enden');
+        throw new FeedError('http', `Quelle lehnt den Abruf ab (HTTP ${fe.status}, über Proxy)`, fe.status);
+      }
+      throw new FeedError('proxy', `${FEED_ERROR_TEXT.proxy}: ${fe.message}`);
     }
   }
+}
+
+/** Proxy-Einstellung prüfen und verständlich erklären, was nicht stimmt. */
+export async function diagnoseProxy(proxyUrl: string): Promise<{ ok: boolean; message: string }> {
+  const p = proxyUrl.trim();
+  if (!p) return { ok: false, message: 'Keine Proxy-Adresse eingetragen.' };
+  if (!/^https:\/\//.test(p)) return { ok: false, message: 'Die Adresse muss mit https:// beginnen.' };
+  if (!p.includes('{url}') && !/[?&][a-z]+=$/i.test(p)) return { ok: false, message: 'Die Adresse muss auf ?url={url} enden, z. B. https://name.konto.workers.dev/?url={url}' };
+  const test = 'https://www.tagesschau.de/index~rss2.xml';
+  const full = p.includes('{url}') ? p.replace('{url}', encodeURIComponent(test)) : p + encodeURIComponent(test);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 12000);
+  try {
+    const res = await fetch(full, { signal: ctrl.signal });
+    const body = await res.text();
+    if (res.status === 400) return { ok: false, message: 'Der Proxy hat die Feed-Adresse nicht erhalten. Prüfe, ob die Adresse auf ?url={url} endet.' };
+    if (!res.ok) return { ok: true, message: `Proxy erreichbar. Der Testfeed antwortete mit HTTP ${res.status} – das liegt an der Nachrichtenseite, nicht am Proxy.` };
+    if (!/<(rss|feed|rdf)/i.test(body.slice(0, 2000))) return { ok: false, message: 'Der Proxy antwortet, liefert aber keinen Feed zurück. Ist der Worker-Code vollständig eingefügt?' };
+    return { ok: true, message: 'Alles in Ordnung – der Proxy lädt Feeds korrekt.' };
+  } catch (e) {
+    if ((e as Error).name === 'AbortError') return { ok: false, message: 'Der Proxy antwortet nicht (Zeitüberschreitung).' };
+    return { ok: false, message: `Der Proxy ist nicht erreichbar oder lehnt diese App ab. Prüfe: 1) Stimmt die Worker-Adresse? 2) Steht im Worker ALLOWED_ORIGIN = '${location.origin}'? 3) Wurde der Worker nach Änderungen mit „Deploy“ gespeichert?` };
+  } finally { clearTimeout(timer); }
 }
 
 export async function fetchSource(source: NewsSource): Promise<{ added: number; total: number }> {
