@@ -1,6 +1,6 @@
 import { db } from '@/db/db';
 import { hash, nowISO, uid } from '@/lib/id';
-import { getSettings } from '@/lib/settings';
+import { activeProxy, getSettings } from '@/lib/settings';
 import type { FeedErrorKind, NewsArticle, NewsSource } from '@/types';
 import { parseFeed, stripHtml, truncate } from './parse';
 import { clusterArticles, normalizeUrl, scoreArticle } from './rank';
@@ -13,7 +13,7 @@ import { clusterArticles, normalizeUrl, scoreArticle } from './rank';
  * kodierte Feed-URL angehängt (z. B. "https://mein-server.example/feed?url=").
  */
 function proxied(url: string): string | null {
-  const p = getSettings().newsProxy.trim();
+  const p = activeProxy(getSettings());
   if (!p) return null;
   return p.includes('{url}') ? p.replace('{url}', encodeURIComponent(url)) : p + encodeURIComponent(url);
 }

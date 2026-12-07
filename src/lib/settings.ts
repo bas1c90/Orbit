@@ -48,7 +48,8 @@ export interface Settings {
   defaultPlanningView: 'tasks' | 'calendar' | 'routines' | 'notes';
   defaultTaskView: 'today' | 'week' | 'all' | 'kanban' | 'calendar' | 'done' | 'overdue';
   defaultCalendarView: 'day' | 'week' | 'month';
-  newsProxy: string; // optionaler CORS-Proxy / eigener Server-Endpunkt
+  newsProxy: string; // eigener CORS-Proxy / Server-Endpunkt (nur bei newsProxyMode 'custom')
+  newsProxyMode: 'default' | 'custom' | 'off';
   newsAutoRefreshMinutes: number; // 0 = aus; nur während die App geöffnet ist
   onboarded: boolean;
 }
@@ -127,6 +128,7 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultTaskView: 'today',
   defaultCalendarView: 'month',
   newsProxy: '',
+  newsProxyMode: 'default',
   newsAutoRefreshMinutes: 0,
   onboarded: false,
 };
@@ -179,4 +181,14 @@ function subscribe(l: () => void) {
 }
 export function useSettings(): Settings {
   return useSyncExternalStore(subscribe, getSettings);
+}
+
+/** Voreingestellter Proxy (Cloudflare Worker), antwortet nur der Orbit-App auf GitHub Pages. */
+export const DEFAULT_NEWS_PROXY = 'https://orbit-news.5pstbk5h2y.workers.dev/?url={url}';
+
+/** Der tatsächlich verwendete Proxy – leer, wenn keiner genutzt wird. */
+export function activeProxy(s: Pick<Settings, 'newsProxy' | 'newsProxyMode'>): string {
+  if (s.newsProxyMode === 'off') return '';
+  if (s.newsProxyMode === 'custom') return s.newsProxy.trim();
+  return DEFAULT_NEWS_PROXY;
 }

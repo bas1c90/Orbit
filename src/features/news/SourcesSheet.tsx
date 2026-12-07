@@ -10,13 +10,15 @@ import { db } from '@/db/db';
 import { addSource, deleteSource, testSource, addManualArticle, FEED_ERROR_TEXT } from '@/lib/news/service';
 import { AccessNotice } from './AccessNotice';
 import { SOURCE_SUGGESTIONS } from '@/lib/news/sources';
-import { useSettings } from '@/lib/settings';
+import { activeProxy, useSettings } from '@/lib/settings';
 import { timeAgo } from '@/lib/date';
 import { Link } from 'react-router-dom';
 
 export function SourcesSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const sources = useLiveQuery(() => db.sources.toArray(), [], []);
-  const { interests, newsProxy } = useSettings();
+  const st = useSettings();
+  const { interests } = st;
+  const newsProxy = activeProxy(st);
   const { toast, confirm } = useFeedback();
   const [url, setUrl] = useState('');
   const [name, setName] = useState('');
@@ -115,7 +117,7 @@ export function SourcesSheet({ open, onClose }: { open: boolean; onClose: () => 
       <div className="mb-5 rounded-card bg-accent/10 p-3.5 text-[14px] leading-snug">
         <p className="mb-1 flex items-center gap-1.5 font-semibold text-accent"><Icon name="ShieldCheck" size={16} />Transparenz</p>
         Nachrichten stammen ausschließlich aus den hier eingetragenen Quellen. Es werden keine Inhalte erfunden oder simuliert. Beim Abruf werden nur die Feed-URLs
-        {newsProxy ? ' über deinen Proxy' : ''} angefragt – keine persönlichen Daten.
+        {newsProxy ? ' über den Proxy' : ''} angefragt – keine persönlichen Daten.
         {!newsProxy && <> Viele Feeds blockieren direkte Browser-Abrufe (CORS). Dafür kannst du in den <Link to="/einstellungen/news" className="text-accent underline" onClick={onClose}>Einstellungen</Link> einen eigenen Proxy- oder Server-Endpunkt hinterlegen.</>}
       </div>
 

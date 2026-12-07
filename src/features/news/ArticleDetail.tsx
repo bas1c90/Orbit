@@ -20,7 +20,7 @@ function Reader({ id, url, title, source }: { id: string; url: string; title: st
       if (!alive) return;
       const msg = e.kind === 'empty' ? 'Die Seite enthält keinen lesbaren Text (z. B. Bezahlschranke, Video oder Liveticker).'
         : e.kind === 'sandbox' ? 'In dieser Vorschau ist das Laden von Webseiten blockiert.'
-        : e.kind === 'cors' ? 'Die Seite erlaubt keinen direkten Abruf. Mit eingetragenem News-Proxy funktioniert der Lesemodus.'
+        : e.kind === 'cors' ? 'Die Seite erlaubt keinen direkten Abruf. Mit aktiviertem News-Proxy (Einstellungen → News) funktioniert der Lesemodus.'
         : FEED_ERROR_TEXT[e.kind as keyof typeof FEED_ERROR_TEXT] || 'Die Seite konnte nicht geladen werden.';
       setState({ s: 'error', msg });
     });

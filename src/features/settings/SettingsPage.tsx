@@ -6,7 +6,7 @@ import { Button, List, Row, Segmented, Toggle } from '@/components/ui/primitives
 import { SelectField, TextField, ToggleField } from '@/components/ui/fields';
 import { Icon } from '@/components/ui/Icon';
 import { useFeedback } from '@/components/ui/feedback';
-import { ALL_WIDGETS, DEFAULT_INTERESTS, setSettings, useSettings, type AccentColor, type Interest, type NotificationPrefs } from '@/lib/settings';
+import { ALL_WIDGETS, DEFAULT_INTERESTS, setSettings, useSettings, DEFAULT_NEWS_PROXY, type AccentColor, type Interest, type NotificationPrefs } from '@/lib/settings';
 import { downloadBlob, exportData, importData, listSnapshots, localSnapshot, getSnapshot, resetAll, storageEstimate } from '@/lib/backup';
 import { rescoreAll, diagnoseProxy } from '@/lib/news/service';
 import { requestPersistentStorage } from '@/db/db';
@@ -320,7 +320,12 @@ function NewsSettings() {
     try { const u = new URL(t); if (!u.search && (u.pathname === '/' || u.pathname === '')) return `${u.origin}/?url={url}`; } catch { /* unten geprüft */ }
     return t;
   };
-  const runTest = async () => { const v = complete(proxy); setProxy(v); setTesting(true); setDiag(null); try { setDiag(await diagnoseProxy(v)); } finally { setTesting(false); } };
+  const runTest = async () => {
+    let v = DEFAULT_NEWS_PROXY;
+    if (s.newsProxyMode === 'custom') { v = complete(proxy); setProxy(v); }
+    setTesting(true); setDiag(null);
+    try { setDiag(await diagnoseProxy(v)); } finally { setTesting(false); }
+  };
   const save = () => {
     const v = complete(proxy); setProxy(v);
     if (v) { try { new URL(v.replace('{url}', 'x')); } catch { setErr('Ungültige URL.'); return; } }
@@ -328,12 +333,25 @@ function NewsSettings() {
   };
   return (
     <>
-      <List header="Proxy / Server-Endpunkt" footer={err ? <span className="text-ios-red">{err}</span> : <>Browser dürfen viele Feeds aus Sicherheitsgründen (CORS) nicht direkt laden. Trage hier einen <b>eigenen</b> Proxy oder Server ein, z. B. <code>https://dein-server.de/feed?url=</code> oder mit Platzhalter <code>…?u={'{url}'}</code>. Nur die Feed-URL wird übermittelt. Nutze nur Dienste, denen du vertraust.</>}>
-        <TextField label="Proxy-URL" value={proxy} onChange={setProxy} placeholder="https://…" type="url" inputMode="url" />
-        <div className="flex gap-2 px-4 py-2.5">
-          <Button block variant="tinted" onClick={save}>Speichern</Button>
-          <Button block variant="gray" icon="ShieldCheck" onClick={runTest} disabled={testing || !proxy.trim()}>{testing ? 'Teste …' : 'Proxy testen'}</Button>
+      <List header="Proxy" footer={s.newsProxyMode === 'default'
+        ? 'Voreingestellt ist der Orbit-Proxy (Cloudflare Worker). Er lädt nur die Feed-Adressen deiner Quellen und antwortet ausschließlich dieser App.'
+        : s.newsProxyMode === 'off' ? 'Ohne Proxy laden nur Feeds, die Browser-Abrufe erlauben (CORS). Viele Nachrichtenseiten funktionieren dann nicht.'
+        : err ? <span className="text-ios-red">{err}</span> : <>Eigener Proxy oder Server, z. B. <code>https://dein-worker.workers.dev/?url={'{url}'}</code>. Nur die Feed-URL wird übermittelt. Nutze nur Dienste, denen du vertraust.</>}>
+        <div className="px-4 py-2.5">
+          <Segmented value={s.newsProxyMode} onChange={(v) => { setSettings({ newsProxyMode: v }); setDiag(null); }}
+            options={[{ value: 'default', label: 'Standard' }, { value: 'custom', label: 'Eigener' }, { value: 'off', label: 'Aus' }]} />
         </div>
+        {s.newsProxyMode === 'custom' && (
+          <>
+            <TextField label="Proxy-URL" value={proxy} onChange={setProxy} placeholder="https://…/?url={url}" type="url" inputMode="url" />
+            <div className="px-4 py-2.5"><Button block variant="tinted" onClick={save} disabled={!proxy.trim()}>Speichern</Button></div>
+          </>
+        )}
+        {s.newsProxyMode !== 'off' && (
+          <div className="px-4 py-2.5">
+            <Button block variant="gray" icon="ShieldCheck" onClick={runTest} disabled={testing || (s.newsProxyMode === 'custom' && !proxy.trim())}>{testing ? 'Teste …' : 'Proxy testen'}</Button>
+          </div>
+        )}
         {diag && <p role="status" className={`px-4 pb-3 text-[14px] leading-snug ${diag.ok ? 'text-ios-green' : 'text-ios-red'}`}>{diag.message}</p>}
       </List>
       <List header="Automatische Aktualisierung" footer="Aktualisiert nur, solange die App geöffnet ist. Eine Hintergrund-Aktualisierung bei geschlossener App benötigt einen Server (vorbereitet).">

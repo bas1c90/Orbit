@@ -1,13 +1,14 @@
 import { Link } from 'react-router-dom';
 import { Icon } from '@/components/ui/Icon';
-import { useSettings } from '@/lib/settings';
+import { activeProxy, useSettings } from '@/lib/settings';
 import type { NewsSource } from '@/types';
 
 /**
  * Erklärt, warum Quellen nicht laden – einmal und verständlich statt pro Quelle.
  */
 export function AccessNotice({ sources, onNavigate }: { sources: NewsSource[]; onNavigate?: () => void }) {
-  const { newsProxy } = useSettings();
+  const st = useSettings();
+  const newsProxy = activeProxy(st);
   const failing = sources.filter((s) => s.enabled && s.lastErrorKind);
   if (!failing.length) return null;
   const sandbox = failing.some((s) => s.lastErrorKind === 'sandbox');

@@ -28,7 +28,7 @@ Viele Nachrichtenseiten erlauben den direkten Abruf aus dem Browser nicht. Ein e
 2. **Workers & Pages → Create → Worker** → Namen vergeben → Deploy → **Edit code**.
 3. Inhalt von `worker/news-proxy.js` einfügen, in Zeile `ALLOWED_ORIGIN` deine Adresse eintragen
    (bereits eingetragen: `https://bas1c90.github.io`) → **Deploy**.
-4. In der App: **Einstellungen → News → Proxy**: `https://DEIN-WORKER.DEIN-KONTO.workers.dev/?url={url}`
+4. Der Orbit-Proxy ist in der App voreingestellt (`DEFAULT_NEWS_PROXY` in `src/lib/settings.ts`). Einen anderen trägst du unter **Einstellungen → News → Proxy → Eigener** ein: `https://DEIN-WORKER.DEIN-KONTO.workers.dev/?url={url}`
 
 ## Updates
 - Wünsche einfach Claude sagen. Claude ändert den Code und lädt ihn auf GitHub hoch – die App aktualisiert sich
