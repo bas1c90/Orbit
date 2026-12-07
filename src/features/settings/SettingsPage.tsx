@@ -313,10 +313,18 @@ function NewsSettings() {
   const [diag, setDiag] = useState<{ ok: boolean; message: string } | null>(null);
   const [testing, setTesting] = useState(false);
   const { toast } = useFeedback();
-  const runTest = async () => { setTesting(true); setDiag(null); try { setDiag(await diagnoseProxy(proxy)); } finally { setTesting(false); } };
+  // Nackte Worker-Adresse automatisch vervollständigen (…workers.dev/ → …workers.dev/?url={url})
+  const complete = (v: string) => {
+    const t = v.trim();
+    if (!t || t.includes('{url}') || /[?&][a-z]+=$/i.test(t)) return t;
+    try { const u = new URL(t); if (!u.search && (u.pathname === '/' || u.pathname === '')) return `${u.origin}/?url={url}`; } catch { /* unten geprüft */ }
+    return t;
+  };
+  const runTest = async () => { const v = complete(proxy); setProxy(v); setTesting(true); setDiag(null); try { setDiag(await diagnoseProxy(v)); } finally { setTesting(false); } };
   const save = () => {
-    if (proxy.trim()) { try { new URL(proxy.replace('{url}', 'x')); } catch { setErr('Ungültige URL.'); return; } }
-    setErr(''); setSettings({ newsProxy: proxy.trim() }); toast('Gespeichert');
+    const v = complete(proxy); setProxy(v);
+    if (v) { try { new URL(v.replace('{url}', 'x')); } catch { setErr('Ungültige URL.'); return; } }
+    setErr(''); setSettings({ newsProxy: v }); toast('Gespeichert');
   };
   return (
     <>
