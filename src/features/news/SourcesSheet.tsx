@@ -7,7 +7,8 @@ import { TextField, SelectField } from '@/components/ui/fields';
 import { Icon } from '@/components/ui/Icon';
 import { useFeedback } from '@/components/ui/feedback';
 import { db } from '@/db/db';
-import { addSource, deleteSource, fetchSource, addManualArticle } from '@/lib/news/service';
+import { addSource, deleteSource, testSource, addManualArticle, FEED_ERROR_TEXT } from '@/lib/news/service';
+import { AccessNotice } from './AccessNotice';
 import { SOURCE_SUGGESTIONS } from '@/lib/news/sources';
 import { useSettings } from '@/lib/settings';
 import { timeAgo } from '@/lib/date';
@@ -39,12 +40,8 @@ export function SourcesSheet({ open, onClose }: { open: boolean; onClose: () => 
     if (!s) return;
     setBusy(id);
     try {
-      const r = await fetchSource(s);
-      await db.sources.update(id, { lastFetchedAt: new Date().toISOString(), lastError: undefined, lastCount: r.total });
-      toast(`${s.name}: ${r.total} Artikel`, { icon: 'CheckCircle2' });
-    } catch (e) {
-      await db.sources.update(id, { lastFetchedAt: new Date().toISOString(), lastError: (e as Error).message });
-      toast(`${s.name}: Abruf fehlgeschlagen`, { icon: 'AlertCircle' });
+      const r = await testSource(s);
+      toast(r.ok ? `${s.name}: ${r.total} Artikel` : `${s.name}: ${FEED_ERROR_TEXT[r.kind!]}`, { icon: r.ok ? 'CheckCircle2' : 'AlertCircle' });
     } finally { setBusy(null); }
   };
   const saveManual = async () => {
@@ -58,6 +55,7 @@ export function SourcesSheet({ open, onClose }: { open: boolean; onClose: () => 
 
   return (
     <Sheet open={open} onClose={onClose} title="Nachrichtenquellen" size="lg" right={<Button size="sm" variant="plain" onClick={onClose}>Fertig</Button>}>
+      <AccessNotice sources={sources} onNavigate={onClose} />
       <div className="mb-5 rounded-card bg-accent/10 p-3.5 text-[14px] leading-snug">
         <p className="mb-1 flex items-center gap-1.5 font-semibold text-accent"><Icon name="ShieldCheck" size={16} />Transparenz</p>
         Nachrichten stammen ausschließlich aus den hier eingetragenen Quellen. Es werden keine Inhalte erfunden oder simuliert. Beim Abruf werden nur die Feed-URLs
@@ -85,8 +83,8 @@ export function SourcesSheet({ open, onClose }: { open: boolean; onClose: () => 
               </button>
             </div>
             <p className={clsx('mt-1 pl-5 text-[12px]', s.lastError ? 'text-ios-red' : 'text-label3')}>
-              {s.lastError ? s.lastError : s.lastFetchedAt ? `${s.lastCount ?? 0} Artikel · ${timeAgo(s.lastFetchedAt)}` : 'Noch nicht abgerufen'}
-              {s.topicIds.length > 0 && <span className="text-label3"> · {s.topicIds.map((t) => interests.find((i) => i.id === t)?.label || t).join(', ')}</span>}
+              {s.lastErrorKind ? FEED_ERROR_TEXT[s.lastErrorKind] : s.lastError ? 'Abruf fehlgeschlagen – erneut testen' : s.lastFetchedAt ? `${s.lastCount ?? 0} Artikel · ${timeAgo(s.lastFetchedAt)}` : 'Noch nicht abgerufen'}
+              
             </p>
           </div>
         ))}

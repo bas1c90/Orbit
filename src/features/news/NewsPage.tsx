@@ -15,6 +15,8 @@ import { formatDate, isoWeek, startOfWeek, addDays, timeAgo, toISODate } from '@
 import type { NewsArticle } from '@/types';
 import { ArticleDetail } from './ArticleDetail';
 import { SourcesSheet } from './SourcesSheet';
+import { AccessNotice } from './AccessNotice';
+import { FEED_ERROR_TEXT } from '@/lib/news/service';
 
 type Tab = 'daily' | 'weekly' | 'all' | 'saved';
 
@@ -68,7 +70,8 @@ export function NewsPage() {
       const res = await refreshAll((done, total) => setLoading({ done, total }));
       const ok = res.filter((r) => r.ok).length;
       const added = res.reduce((a, r) => a + r.added, 0);
-      toast(ok === res.length ? `${added} neue Artikel` : `${ok}/${res.length} Quellen erreichbar · ${added} neu`, { icon: ok ? 'CheckCircle2' : 'AlertCircle' });
+      const sandbox = res.some((r) => r.kind === 'sandbox');
+      toast(ok === res.length ? `${added} neue Artikel` : sandbox ? FEED_ERROR_TEXT.sandbox : `${ok}/${res.length} Quellen erreichbar · ${added} neu`, { icon: ok ? 'CheckCircle2' : 'AlertCircle' });
     } finally { setLoading(null); }
   };
 
@@ -179,6 +182,7 @@ export function NewsPage() {
       )}
       {data && data.sources.length > 0 && (
         <>
+          <AccessNotice sources={data.sources} />
           <Segmented<Tab> className="mb-3 md:max-w-md" value={tab} onChange={setTab}
             options={[{ value: 'daily', label: 'Daily' }, { value: 'weekly', label: 'Weekly' }, { value: 'all', label: 'Alle' }, { value: 'saved', label: 'Gemerkt' }]} />
           <div className="-mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 scrollbar-none md:mx-0 md:flex-wrap md:px-0">

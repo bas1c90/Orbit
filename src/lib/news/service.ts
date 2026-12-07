@@ -1,7 +1,7 @@
 import { db } from '@/db/db';
 import { hash, nowISO, uid } from '@/lib/id';
 import { getSettings } from '@/lib/settings';
-import type { NewsArticle, NewsSource } from '@/types';
+import type { FeedErrorKind, NewsArticle, NewsSource } from '@/types';
 import { parseFeed, stripHtml, truncate } from './parse';
 import { clusterArticles, normalizeUrl, scoreArticle } from './rank';
 
@@ -18,12 +18,45 @@ function proxied(url: string): string | null {
   return p.includes('{url}') ? p.replace('{url}', encodeURIComponent(url)) : p + encodeURIComponent(url);
 }
 
+export class FeedError extends Error {
+  constructor(public kind: FeedErrorKind, message: string) { super(message); }
+}
+
+/** Kurze, verständliche Fehlertexte für die Oberfläche */
+export const FEED_ERROR_TEXT: Record<FeedErrorKind, string> = {
+  sandbox: 'Von der Vorschau-Umgebung blockiert',
+  cors: 'Quelle erlaubt keinen Browser-Abruf (CORS)',
+  proxy: 'Proxy nicht erreichbar',
+  http: 'Quelle antwortet mit Fehler',
+  parse: 'Kein gültiger Feed',
+  timeout: 'Zeitüberschreitung',
+};
+
+// Content-Security-Policy-Verstöße erkennen: Dann blockiert die Umgebung (z. B. eine eingebettete
+// Vorschau) jeden externen Abruf – das ist kein Problem der Quelle und auch per Proxy nicht lösbar.
+const cspBlocked = new Set<string>();
+if (typeof window !== 'undefined') {
+  window.addEventListener('securitypolicyviolation', (e) => {
+    if (e.violatedDirective.startsWith('connect-src')) { try { cspBlocked.add(new URL(e.blockedURI).host); } catch { cspBlocked.add('*'); } }
+  });
+}
+const hostOf = (u: string) => { try { return new URL(u).host; } catch { return ''; } };
+const wasCspBlocked = async (u: string) => { await new Promise((r) => setTimeout(r, 30)); return cspBlocked.has(hostOf(u)) || cspBlocked.has('*'); };
+export function isSandboxed(): boolean { return cspBlocked.size > 0; }
+
 async function fetchText(url: string, timeoutMs = 15000): Promise<string> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const res = await fetch(url, { signal: ctrl.signal, headers: { Accept: 'application/rss+xml, application/atom+xml, application/xml, application/json, text/xml;q=0.9, */*;q=0.8' } });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    let res: Response;
+    try {
+      res = await fetch(url, { signal: ctrl.signal, headers: { Accept: 'application/rss+xml, application/atom+xml, application/xml, application/json, text/xml;q=0.9, */*;q=0.8' } });
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') throw new FeedError('timeout', FEED_ERROR_TEXT.timeout);
+      if (await wasCspBlocked(url)) throw new FeedError('sandbox', FEED_ERROR_TEXT.sandbox);
+      throw new FeedError('cors', FEED_ERROR_TEXT.cors);
+    }
+    if (!res.ok) throw new FeedError('http', `${FEED_ERROR_TEXT.http} (HTTP ${res.status})`);
     return await res.text();
   } finally {
     clearTimeout(timer);
@@ -36,10 +69,14 @@ export async function fetchSource(source: NewsSource): Promise<{ added: number; 
     body = await fetchText(source.url);
   } catch (e) {
     const p = proxied(source.url);
-    if (!p) throw new Error('Direkter Abruf blockiert (vermutlich CORS). Hinterlege in den Einstellungen einen Proxy- oder Server-Endpunkt.');
-    try { body = await fetchText(p); } catch (e2) { throw new Error(`Abruf über Proxy fehlgeschlagen: ${(e2 as Error).message}`); }
+    if (!p || (e as FeedError).kind === 'sandbox' || (e as FeedError).kind === 'http') throw e;
+    try { body = await fetchText(p); } catch (e2) {
+      const k = (e2 as FeedError).kind;
+      throw k === 'sandbox' || k === 'timeout' ? e2 : new FeedError('proxy', `${FEED_ERROR_TEXT.proxy}: ${(e2 as Error).message}`);
+    }
   }
-  const items = parseFeed(body, source);
+  let items;
+  try { items = parseFeed(body, source); } catch { throw new FeedError('parse', FEED_ERROR_TEXT.parse); }
   const interests = getSettings().interests;
   const fetchedAt = nowISO();
   let added = 0;
@@ -63,20 +100,26 @@ export async function fetchSource(source: NewsSource): Promise<{ added: number; 
   return { added, total: rows.length };
 }
 
+/** Quelle abrufen und Ergebnis an der Quelle vermerken */
+export async function testSource(source: NewsSource): Promise<{ ok: boolean; total: number; added: number; kind?: FeedErrorKind }> {
+  try {
+    const r = await fetchSource(source);
+    await db.sources.update(source.id, { lastFetchedAt: nowISO(), lastError: undefined, lastErrorKind: undefined, lastCount: r.total });
+    return { ok: true, ...r };
+  } catch (e) {
+    const kind: FeedErrorKind = e instanceof FeedError ? e.kind : 'parse';
+    await db.sources.update(source.id, { lastFetchedAt: nowISO(), lastError: (e as Error).message, lastErrorKind: kind });
+    return { ok: false, total: 0, added: 0, kind };
+  }
+}
+
 export async function refreshAll(onProgress?: (done: number, total: number) => void) {
   const sources = await db.sources.filter((s) => s.enabled).toArray();
   let done = 0;
-  const results: { source: NewsSource; ok: boolean; added: number; error?: string }[] = [];
+  const results: { source: NewsSource; ok: boolean; added: number; kind?: FeedErrorKind }[] = [];
   await Promise.all(sources.map(async (s) => {
-    try {
-      const r = await fetchSource(s);
-      await db.sources.update(s.id, { lastFetchedAt: nowISO(), lastError: undefined, lastCount: r.total });
-      results.push({ source: s, ok: true, added: r.added });
-    } catch (e) {
-      const msg = (e as Error).name === 'AbortError' ? 'Zeitüberschreitung' : (e as Error).message;
-      await db.sources.update(s.id, { lastFetchedAt: nowISO(), lastError: msg });
-      results.push({ source: s, ok: false, added: 0, error: msg });
-    }
+    const r = await testSource(s);
+    results.push({ source: s, ok: r.ok, added: r.added, kind: r.kind });
     onProgress?.(++done, sources.length);
   }));
   await recluster();

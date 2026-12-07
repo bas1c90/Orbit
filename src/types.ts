@@ -156,6 +156,7 @@ export interface NewsSource extends BaseEntity {
   enabled: boolean;
   lastFetchedAt?: ISODateTime;
   lastError?: string;
+  lastErrorKind?: FeedErrorKind;
   lastCount?: number;
 }
 
@@ -183,3 +184,5 @@ export interface ActivityLog {
   category?: string;
   minutes?: number;
 }
+
+export type FeedErrorKind = 'sandbox' | 'cors' | 'proxy' | 'http' | 'parse' | 'timeout';
