@@ -148,23 +148,37 @@ export function Widget({ id, d }: { id: WidgetId; d: DashboardData }) {
       );
     }
     case 'events': {
-      const list = d.upcoming.slice(0, 4);
+      const list = d.nextEvents.slice(0, 5);
+      const wd = (iso: string) => new Date(iso + 'T12:00').toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '');
       return (
         <W title="Nächste Termine" icon="Calendar" color="ios-red" to="/planung/kalender"
           action={<button aria-label="Neuer Termin" className="mr-2 text-accent" onClick={() => openEvent()}><Icon name="Plus" size={20} /></button>}>
           {list.length ? (
             <ul className="pb-2">
-              {list.map((i) => (
-                <li key={i.key}>
-                  <button className="row-tap flex w-full items-center gap-3 px-4 py-2 text-left" onClick={() => openEvent({ id: i.refId })}>
-                    <span className={clsx('w-1 self-stretch rounded-full', tone(i.color).bg)} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[15px]">{i.title}</span>
-                      <span className="block text-[12px] text-label3">{formatDate(i.date)}{i.allDay ? ' · ganztägig' : ` · ${fmtMin(i.startMin!)}`}{i.location ? ` · ${i.location}` : ''}</span>
-                    </span>
-                  </button>
-                </li>
-              ))}
+              {list.map((i) => {
+                const isToday = i.date === today();
+                return (
+                  <li key={i.key}>
+                    <button className="row-tap flex w-full items-center gap-3 px-4 py-2 text-left" onClick={() => openEvent({ id: i.refId })}>
+                      <span className={clsx('flex w-11 shrink-0 flex-col items-center rounded-[10px] py-1 leading-none', isToday ? 'bg-ios-red text-white' : 'bg-fill/15')}>
+                        <span className={clsx('text-[10px] font-semibold uppercase', !isToday && 'text-ios-red')}>{wd(i.date)}</span>
+                        <span className="mt-0.5 text-[19px] font-semibold tabular-nums">{Number(i.date.slice(8, 10))}</span>
+                      </span>
+                      <span className={clsx('w-1 self-stretch rounded-full', tone(i.color).bg)} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[15px]">{i.title}</span>
+                        <span className="block truncate text-[12px] text-label3">{formatDate(i.date)}{i.allDay ? ' · ganztägig' : ` · ${fmtMin(i.startMin!)}`}{i.location ? ` · ${i.location}` : ''}</span>
+                        {i.recurring && (
+                          <span className="mt-0.5 flex items-center gap-1 truncate text-[12px] text-label3">
+                            <Icon name="Repeat" size={12} className="shrink-0" />
+                            {i.following ? `Danach ${formatDate(i.following, { weekday: true })}` : 'Letzter Termin der Serie'}
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           ) : <Empty>Keine Termine in den nächsten 2 Wochen.</Empty>}
         </W>

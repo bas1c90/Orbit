@@ -57,7 +57,8 @@ export function buildItems(from: string, to: string, data: { events: CalendarEve
         out.push({ key: `goal:${g.id}`, kind: 'goal', title: `Ziel: ${g.title}`, date: g.dueDate, allDay: true, color: 'ios-green', refId: g.id, done: g.status === 'completed' });
     }
   }
-  return out.sort((a, b) => (a.allDay === b.allDay ? (a.startMin ?? 0) - (b.startMin ?? 0) : a.allDay ? -1 : 1));
+  // Nach Datum, innerhalb eines Tages ganztägige zuerst, dann nach Uhrzeit
+  return out.sort((a, b) => a.date.localeCompare(b.date) || (a.allDay === b.allDay ? (a.startMin ?? 0) - (b.startMin ?? 0) : a.allDay ? -1 : 1));
 }
 
 export function fmtMin(m: number) {

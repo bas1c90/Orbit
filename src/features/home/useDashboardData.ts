@@ -2,7 +2,8 @@ import { sortNotes } from '@/features/notes/notes';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db/db';
 import { addDaysISO, today } from '@/lib/date';
-import { buildItems } from '@/features/calendar/items';
+import { buildItems, type CalItem } from '@/features/calendar/items';
+import { occurrences } from '@/lib/recurrence';
 import { EVENT_CATEGORY } from '@/lib/meta';
 import { isDueOn, weekCount } from '@/lib/routines';
 import { isTodayTask, sortTasks } from '@/hooks/data';
@@ -23,12 +24,26 @@ export function useDashboardData() {
     const items = buildItems(t, addDaysISO(t, 14), { events, tasks: [], goals: [] }, { cats: new Set(Object.keys(EVENT_CATEGORY)), tasks: false, milestones: false });
     const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
     const upcoming = items.filter((i) => i.date > t || i.allDay || (i.endMin ?? 0) >= nowMin);
+    // Pro Termin nur das nächste Vorkommen; bei Wiederholungen zusätzlich das übernächste Datum
+    const seen = new Set<string>();
+    const nextEvents: (CalItem & { following?: string; recurring: boolean })[] = [];
+    for (const i of upcoming) {
+      if (i.kind !== 'event' || seen.has(i.refId)) continue;
+      seen.add(i.refId);
+      const e = events.find((x) => x.id === i.refId);
+      let following: string | undefined;
+      if (e?.recurrence) {
+        following = occurrences(e.start.slice(0, 10), e.recurrence, addDaysISO(i.date, 1), addDaysISO(t, 800), 12)
+          .find((d) => !e.exceptions?.includes(d));
+      }
+      nextEvents.push({ ...i, following, recurring: !!e?.recurrence });
+    }
     const activeGoals = goals.filter((g) => g.status === 'active' || g.status === 'not_started');
     const milestones = activeGoals.flatMap((g) => g.milestones.filter((m) => !m.done && m.dueDate).map((m) => ({ m, g }))).sort((a, b) => a.m.dueDate!.localeCompare(b.m.dueDate!));
     const doneToday = todayTasks.filter((x) => x.status === 'done').length;
     const routinesDone = routinesToday.filter((r) => r.completions.includes(t)).length;
     return {
-      todayTasks, deadlines, routinesToday, upcoming, activeGoals, milestones, doneToday, routinesDone,
+      todayTasks, deadlines, routinesToday, upcoming, nextEvents, activeGoals, milestones, doneToday, routinesDone,
       eventsToday: upcoming.filter((i) => i.date === t).length,
       notifications: notifications.sort((a, b) => b.at.localeCompare(a.at)),
       news: topStories(articles, 3),
