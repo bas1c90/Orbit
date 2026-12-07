@@ -56,6 +56,10 @@ export function TasksView() {
   const tasks = useLiveQuery(() => db.tasks.toArray(), [], undefined);
   const setView = (v: View) => { setViewState(v); setParams((p) => { p.set('view', v); return p; }, { replace: true }); };
 
+  // Ansicht folgt der URL (z. B. Link „Überfällig“ von der Startseite)
+  const urlView = params.get('view') as View | null;
+  useEffect(() => { if (urlView && VIEWS.some((v) => v.value === urlView)) setViewState(urlView); }, [urlView]);
+
   // Deep-Link: ?task=<id> öffnet den Editor
   useEffect(() => {
     const id = params.get('task');
@@ -171,11 +175,11 @@ export function TasksView() {
           <input className="input text-[16px]" placeholder="Suchen" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Aufgaben durchsuchen" />
         </label>
         <select className="pill-select min-w-0 flex-1 md:flex-none" value={cat} onChange={(e) => setCat(e.target.value as TaskCategory)} aria-label="Kategorie filtern">
-          <option value="">Alle Kategorien</option>
+          <option value="">Kategorie</option>
           {Object.entries(TASK_CATEGORY).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}
         </select>
         <select className="pill-select min-w-0 flex-1 md:flex-none" value={prio} onChange={(e) => setPrio(e.target.value)} aria-label="Priorität filtern">
-          <option value="">Jede Priorität</option>
+          <option value="">Priorität</option>
           {Object.entries(PRIORITY).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}
         </select>
         <Button size="sm" className="hidden h-9 md:inline-flex" icon="Plus" onClick={() => openTask(defaults)}>Neu</Button>

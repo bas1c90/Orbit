@@ -27,11 +27,11 @@ export function TextArea({ value, onChange, placeholder, rows = 3, label }: { va
   );
 }
 
-function FieldRow({ label, children, icon, iconBg }: { label: ReactNode; children: ReactNode; icon?: string; iconBg?: string }) {
+function FieldRow({ label, children, icon, iconBg, wrap, nowrap }: { label: ReactNode; children: ReactNode; icon?: string; iconBg?: string; wrap?: boolean; nowrap?: boolean }) {
   return (
-    <div className="flex min-h-[44px] items-center gap-3 px-4 py-1.5">
+    <div className={clsx('flex min-h-[44px] min-w-0 items-center gap-x-3 gap-y-1.5 px-4 py-1.5', wrap && 'flex-wrap')}>
       {icon && <span className={clsx('grid h-[29px] w-[29px] shrink-0 place-items-center rounded-[7px] text-white', iconBg ? tone(iconBg).bg : 'bg-accent')}><Icon name={icon} size={17} /></span>}
-      <span className="flex-1 text-[17px]">{label}</span>
+      <span className={clsx('text-[17px] leading-tight', nowrap ? 'shrink-0 whitespace-nowrap' : 'min-w-0 flex-1 [overflow-wrap:break-word]')}>{label}</span>
       {children}
     </div>
   );
@@ -41,9 +41,9 @@ export function SelectField<T extends string>({ label, value, onChange, options,
   label: ReactNode; value: T | ''; onChange: (v: T) => void; options: { value: T | ''; label: string }[]; icon?: string; iconBg?: string;
 }) {
   return (
-    <FieldRow label={label} icon={icon} iconBg={iconBg}>
-      <div className="relative flex items-center text-label3">
-        <select className="appearance-none bg-transparent pr-5 text-right text-[17px] text-label3 outline-none max-w-[200px] truncate" value={value}
+    <FieldRow label={label} icon={icon} iconBg={iconBg} nowrap>
+      <div className="relative flex min-w-0 flex-1 items-center justify-end text-label3">
+        <select className="w-full min-w-0 appearance-none truncate bg-transparent pr-5 text-right text-[17px] text-label3 outline-none [text-align-last:right]" value={value}
           onChange={(e) => onChange(e.target.value as T)} aria-label={typeof label === 'string' ? label : undefined}>
           {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
@@ -57,13 +57,13 @@ export function DateField({ label, value, onChange, type = 'date', icon, iconBg,
   label: ReactNode; value?: string; onChange: (v: string | undefined) => void; type?: 'date' | 'time' | 'datetime-local'; icon?: string; iconBg?: string; clearable?: boolean; min?: string;
 }) {
   return (
-    <FieldRow label={label} icon={icon} iconBg={iconBg}>
-      <div className="flex items-center gap-1">
+    <FieldRow label={label} icon={icon} iconBg={iconBg} nowrap wrap>
+      <div className="ml-auto flex shrink-0 items-center">
         <input type={type} value={value || ''} min={min} onChange={(e) => onChange(e.target.value || undefined)}
           aria-label={typeof label === 'string' ? label : undefined}
-          className="rounded-md bg-fill/15 px-2 py-1 text-[16px] text-label outline-none [color-scheme:inherit]" />
+          className="rounded-lg bg-fill/15 px-2 py-1 text-[16px] text-label outline-none [color-scheme:inherit]" />
         {clearable && value && (
-          <button type="button" aria-label="Entfernen" onClick={() => onChange(undefined)} className="grid h-8 w-8 place-items-center text-label3"><Icon name="XCircle" size={18} /></button>
+          <button type="button" aria-label="Entfernen" onClick={() => onChange(undefined)} className="-mr-2 grid h-9 w-8 place-items-center text-label3"><Icon name="XCircle" size={17} /></button>
         )}
       </div>
     </FieldRow>
@@ -108,5 +108,20 @@ export function WeekdayPicker({ value, onChange }: { value: number[]; onChange: 
         );
       })}
     </div>
+  );
+}
+
+/** Datum + Uhrzeit nebeneinander (wie Apple Kalender), Wert als YYYY-MM-DDTHH:mm */
+export function DateTimeField({ label, value, onChange, min }: { label: string; value: string; onChange: (v: string) => void; min?: string }) {
+  const date = value.slice(0, 10), time = value.slice(11, 16) || '09:00';
+  return (
+    <FieldRow label={label} wrap nowrap>
+      <div className="ml-auto flex shrink-0 items-center gap-1.5">
+        <input type="date" value={date} min={min?.slice(0, 10)} aria-label={`${label} Datum`} onChange={(e) => e.target.value && onChange(`${e.target.value}T${time}`)}
+          className="rounded-lg bg-fill/15 px-2 py-1 text-[16px] text-label outline-none" />
+        <input type="time" value={time} aria-label={`${label} Uhrzeit`} onChange={(e) => e.target.value && onChange(`${date}T${e.target.value}`)}
+          className="rounded-lg bg-fill/15 px-2 py-1 text-[16px] text-label outline-none" />
+      </div>
+    </FieldRow>
   );
 }

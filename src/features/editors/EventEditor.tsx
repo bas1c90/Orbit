@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Sheet, SheetButton } from '@/components/ui/Sheet';
 import { List, Button } from '@/components/ui/primitives';
-import { DateField, SelectField, TextArea, TextField, ToggleField } from '@/components/ui/fields';
+import { DateField, DateTimeField, SelectField, TextArea, TextField, ToggleField } from '@/components/ui/fields';
 import { useFeedback } from '@/components/ui/feedback';
 import { db } from '@/db/db';
 import { deleteEvent, newEvent, saveEvent } from '@/db/repo';
@@ -70,8 +70,8 @@ export function EventEditor({ initial, onClose }: { initial: Partial<CalendarEve
           </>
         ) : (
           <>
-            <DateField label="Beginn" type="datetime-local" clearable={false} value={ev.start.slice(0, 16)} onChange={setStart} />
-            <DateField label="Ende" type="datetime-local" clearable={false} value={ev.end.slice(0, 16)} min={ev.start.slice(0, 16)} onChange={(v) => v && set('end', v)} />
+            <DateTimeField label="Beginn" value={ev.start.slice(0, 16)} onChange={setStart} />
+            <DateTimeField label="Ende" value={ev.end.slice(0, 16)} min={ev.start} onChange={(v) => set('end', v)} />
           </>
         )}
         <RecurrenceFields value={ev.recurrence} onChange={(r) => set('recurrence', r)} startDate={ev.start.slice(0, 10)} />

@@ -57,7 +57,7 @@ export function HomePage() {
       )}
       <p className="mt-6 hidden text-center text-[12px] text-label3 md:block">Tipp: Widgets per Drag & Drop verschieben.</p>
 
-      <Sheet open={editing} onClose={() => setEditing(false)} title="Startseite anpassen" size="lg"
+      <Sheet open={editing} onClose={() => setEditing(false)} title="Startseite" size="lg"
         right={<Button size="sm" variant="plain" onClick={() => setEditing(false)}>Fertig</Button>}>
         <h3 className="px-4 pb-1.5 text-[13px] uppercase tracking-wide text-label3">Widgets</h3>
         <div className="card mb-2 divide-y divide-sep/20 dark:divide-sep/40">

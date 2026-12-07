@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router-dom';
 import { db } from '@/db/db';
 import { Page } from '@/components/layout/Page';
-import { Button, EmptyState, IconButton, ProgressBar, Segmented } from '@/components/ui/primitives';
+import { Button, EmptyState, IconButton, ProgressBar } from '@/components/ui/primitives';
 import { Icon } from '@/components/ui/Icon';
 import { useEditors } from '@/features/editors/EditorContext';
 import { GoalCard, isGoalOverdue } from './GoalCard';
@@ -70,17 +70,23 @@ export function GoalsPage() {
         </div>
       )}
 
-      <div className="md:grid md:grid-cols-[1fr_300px] md:gap-6">
+      <div className="md:grid md:grid-cols-[minmax(0,1fr)_300px] md:gap-6">
         <div>
-          <Segmented<Tab> className="mb-3" size="sm" value={tab} onChange={setTab}
-            options={[{ value: 'active', label: 'Aktiv' }, { value: 'short', label: 'Kurzfristig' }, { value: 'long', label: 'Langfristig' }, { value: 'done', label: 'Erreicht' }, { value: 'archive', label: 'Archiv' }]} />
+          <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none md:mx-0 md:px-0" role="tablist" aria-label="Zielfilter">
+            {([['active', 'Aktiv', open.length], ['short', 'Kurzfristig', open.filter((g) => g.horizon === 'short').length], ['long', 'Langfristig', open.filter((g) => g.horizon === 'long').length], ['done', 'Erreicht', completed.length], ['archive', 'Archiv', goals.filter((g) => g.archived).length]] as [Tab, string, number][]).map(([v, l, n]) => (
+              <button key={v} role="tab" aria-selected={tab === v} onClick={() => setTab(v)}
+                className={clsx('tap flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[14px] font-medium', tab === v ? 'bg-accent text-white' : 'bg-card text-label')}>
+                {l}<span className={clsx('text-[12px] tabular-nums', tab === v ? 'text-white/75' : 'text-label3')}>{n}</span>
+              </button>
+            ))}
+          </div>
           <div className="mb-4 flex gap-2">
-            <select className="pill-select flex-1" value={cat} onChange={(e) => setCat(e.target.value as GoalCategory)} aria-label="Kategorie">
+            <select className="pill-select min-w-0 flex-1" value={cat} onChange={(e) => setCat(e.target.value as GoalCategory)} aria-label="Kategorie">
               <option value="">Alle Kategorien</option>
               {Object.entries(GOAL_CATEGORY).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}
             </select>
-            <select className="pill-select" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sortierung">
-              <option value="due">Nach Zieldatum</option><option value="priority">Nach Priorität</option><option value="progress">Nach Fortschritt</option>
+            <select className="pill-select min-w-0 flex-1" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sortierung">
+              <option value="due">Zieldatum</option><option value="priority">Priorität</option><option value="progress">Fortschritt</option>
             </select>
           </div>
           {overdue.length > 0 && tab === 'active' && (

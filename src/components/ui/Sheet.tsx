@@ -58,17 +58,17 @@ export function Sheet({ open, onClose, title, children, left, right, size = 'md'
       <div className="absolute inset-0 bg-black/40 animate-fade-in" style={dy ? { opacity: Math.max(0.2, 1 - dy / 500) } : undefined} onClick={onClose} />
       <div ref={ref} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}
         style={dy ? { transform: `translateY(${dy}px)`, transition: 'none' } : { transition: 'transform .3s cubic-bezier(.32,.72,0,1)' }}
-        className={clsx('relative flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-t-sheet bg-bg shadow-2xl animate-sheet-in dark:bg-[#1c1c1e]',
+        className={clsx('relative flex max-h-[94dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-t-sheet bg-bg shadow-2xl animate-sheet-in dark:bg-[#1c1c1e]',
           'md:max-h-[86vh] md:rounded-sheet md:animate-pop-in', size === 'lg' ? 'md:max-w-2xl' : 'md:max-w-lg')}>
         <div className="mx-auto mt-1.5 h-[5px] w-9 shrink-0 rounded-full bg-fill/40 md:hidden" />
         {(title || left || right) && (
-          <header className="relative flex h-12 shrink-0 items-center justify-between px-2">
-            <div className="z-10 min-w-[72px]">{left}</div>
-            <h2 id={labelledBy} className="pointer-events-none absolute inset-x-20 truncate text-center text-[17px] font-semibold">{title}</h2>
-            <div className="z-10 flex min-w-[72px] justify-end">{right}</div>
+          <header className="grid h-12 shrink-0 grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-1 px-1.5">
+            <div className="flex min-w-0 justify-start">{left}</div>
+            <h2 id={labelledBy} className="truncate text-center text-[17px] font-semibold">{title}</h2>
+            <div className="flex min-w-0 justify-end">{right}</div>
           </header>
         )}
-        <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2">{children}</div>
+        <div ref={bodyRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2">{children}</div>
       </div>
     </div>,
     document.body,
@@ -78,7 +78,7 @@ export function Sheet({ open, onClose, title, children, left, right, size = 'md'
 export function SheetButton({ children, onClick, bold, disabled, destructive }: { children: ReactNode; onClick: () => void; bold?: boolean; disabled?: boolean; destructive?: boolean }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled}
-      className={clsx('tap h-11 rounded-lg px-3 text-[17px] disabled:opacity-35', destructive ? 'text-ios-red' : 'text-accent', bold && 'font-semibold')}>
+      className={clsx('tap h-11 whitespace-nowrap rounded-lg px-2.5 text-[17px] disabled:opacity-35', destructive ? 'text-ios-red' : 'text-accent', bold && 'font-semibold')}>
       {children}
     </button>
   );

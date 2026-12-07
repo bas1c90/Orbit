@@ -18,7 +18,7 @@ const axis = { axisLine: false, tickLine: false } as const;
 function Chart({ title, subtitle, children, table }: { title: string; subtitle?: string; children: ReactNode; table?: { head: string[]; rows: (string | number)[][] } }) {
   const [showTable, setShowTable] = useState(false);
   return (
-    <section className="card p-4">
+    <section className="card min-w-0 p-4">
       <div className="mb-3 flex items-start justify-between gap-2">
         <div><h2 className="text-[17px] font-semibold">{title}</h2>{subtitle && <p className="text-[13px] text-label3">{subtitle}</p>}</div>
         {table && <button className="shrink-0 text-[13px] text-accent" onClick={() => setShowTable(!showTable)} aria-pressed={showTable}>{showTable ? 'Diagramm' : 'Tabelle'}</button>}
@@ -35,8 +35,8 @@ function Chart({ title, subtitle, children, table }: { title: string; subtitle?:
 
 function Kpi({ label, value, sub, icon, color, className }: { label: string; value: ReactNode; sub?: string; icon: string; color: string; className?: string }) {
   return (
-    <div className={`card p-3.5 ${className || ''}`}>
-      <div className="mb-2 flex items-center gap-1.5 text-[13px] font-medium text-label3"><Icon name={icon} size={15} className={tone(color).text} />{label}</div>
+    <div className={`card min-w-0 p-3.5 ${className || ''}`}>
+      <div className="mb-2 flex items-start gap-1.5 text-[13px] font-medium leading-tight text-label3"><Icon name={icon} size={15} className={tone(color).text} />{label}</div>
       <p className="text-[28px] font-bold leading-none tabular-nums">{value}</p>
       {sub && <p className="mt-1 text-[12px] text-label3">{sub}</p>}
     </div>
@@ -114,14 +114,14 @@ export function InsightsPage() {
       ) : (
         <>
           <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-5">
-            <Kpi label="Aufgaben erledigt" value={stats.tasksDone} icon="CheckCircle2" color="ios-blue" />
+            <Kpi label="Aufgaben" value={stats.tasksDone} icon="CheckCircle2" color="ios-blue" />
             <Kpi label="Ziele erreicht" value={stats.goalsDone} icon="Trophy" color="ios-green" />
-            <Kpi label="Zielerreichung" value={stats.rate === null ? '–' : `${stats.rate}%`} sub="aller abgeschlossenen/fälligen Ziele" icon="Percent" color="ios-purple" />
+            <Kpi label="Zielerreichung" value={stats.rate === null ? '–' : `${stats.rate}%`} sub="der fälligen Ziele" icon="Percent" color="ios-purple" />
             <Kpi label="Meilensteine" value={stats.msDone} icon="Diamond" color="ios-yellow" />
-            <Kpi label="Routinen abgehakt" value={stats.routinesDone} icon="Repeat" color="ios-orange" className="col-span-2 md:col-span-1" />
+            <Kpi label="Routinen" value={stats.routinesDone} icon="Repeat" color="ios-orange" className="col-span-2 md:col-span-1" />
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <Chart title="Erledigte Aufgaben pro Woche" subtitle="Produktivität pro Woche"
               table={{ head: ['Woche', 'Aufgaben'], rows: stats.weeks.map((w) => [w.label, w.tasks]) }}>
               <div className="h-48">

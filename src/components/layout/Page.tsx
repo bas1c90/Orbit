@@ -20,25 +20,30 @@ export function Page({ title, subtitle, actions, back, children, wide, toolbar, 
   }, [largeTitle]);
   useEffect(() => { document.title = `${title} · Command Center`; }, [title]);
 
+  const showSmall = scrolled || !largeTitle;
+  // Wie unter iOS: Reicht der Platz nicht, wird aus dem Zurück-Titel „Zurück“
+  const backText = !back ? '' : back.label.length + title.length <= 24 ? back.label : title.length <= 20 ? 'Zurück' : '';
   return (
     <div className="animate-fade-in">
       <header className={clsx('sticky top-0 z-20 pt-safe transition-[background-color,box-shadow] duration-200', (scrolled || !largeTitle) ? 'glass hairline-b' : 'bg-bg')}>
-        <div className={clsx('mx-auto flex h-11 items-center justify-between px-2 pl-safe pr-safe', wide ? 'max-w-6xl' : 'max-w-3xl', 'md:px-6')}>
-          <div className="flex min-w-[88px] items-center">
+        {/* Drei Spalten: Zurück | Titel | Aktionen – nichts kann sich überlappen; zu lange Texte werden gekürzt */}
+        <div className={clsx('mx-auto grid h-11 grid-cols-[minmax(44px,1fr)_minmax(0,max-content)_minmax(max-content,1fr)] items-center gap-1 px-2 pl-safe pr-safe', wide ? 'max-w-6xl' : 'max-w-3xl', 'md:px-6')}>
+          <div className="flex min-w-0 items-center">
             {back && (
-              <button type="button" onClick={() => (back.to ? nav(back.to) : nav(-1))} className="tap flex h-11 items-center text-[17px] text-accent">
-                <Icon name="ChevronLeft" size={28} strokeWidth={2.2} className="-mr-0.5" />
-                <span className="max-w-[120px] truncate">{back.label}</span>
+              <button type="button" onClick={() => (back.to ? nav(back.to) : nav(-1))} aria-label={`Zurück zu ${back.label}`}
+                className="tap flex h-11 min-w-0 max-w-full items-center text-[17px] text-accent">
+                <Icon name="ChevronLeft" size={28} strokeWidth={2.2} className="-ml-1 -mr-0.5 shrink-0" />
+                {backText && <span className="truncate">{backText}</span>}
               </button>
             )}
           </div>
-          <h1 className={clsx('pointer-events-none absolute left-1/2 max-w-[50%] -translate-x-1/2 truncate text-[17px] font-semibold transition-opacity duration-200', (scrolled || !largeTitle) ? 'opacity-100' : 'opacity-0')} aria-hidden={largeTitle}>
+          <h1 className={clsx('pointer-events-none max-w-[min(58vw,480px)] truncate text-center text-[17px] font-semibold transition-opacity duration-200', showSmall ? 'opacity-100' : 'opacity-0')} aria-hidden={largeTitle}>
             {title}
           </h1>
-          <div className="flex min-w-[88px] items-center justify-end">{actions}</div>
+          <div className="flex min-w-0 items-center justify-end">{actions}</div>
         </div>
       </header>
-      <div className={clsx('mx-auto px-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:px-8', wide ? 'max-w-6xl' : 'max-w-3xl')}>
+      <div className={clsx('mx-auto overflow-x-clip px-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:px-8', wide ? 'max-w-6xl' : 'max-w-3xl')}>
         {largeTitle && (
           <div className="mb-4 pt-1">
             <h1 className="text-[34px] font-bold leading-tight tracking-tight">{title}</h1>

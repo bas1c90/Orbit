@@ -49,7 +49,7 @@ export function CalendarView() {
 
   const step = (n: number) => setSel(toISODate(mode === 'day' ? addDays(selDate, n) : mode === 'week' ? addDays(selDate, 7 * n) : addMonths(selDate, n)));
   const title = mode === 'month' ? `${MONTHS[selDate.getMonth()]} ${selDate.getFullYear()}`
-    : mode === 'week' ? `KW ${isoWeek(selDate)} · ${MONTHS[addDays(startOfWeek(selDate), 3).getMonth()]} ${addDays(startOfWeek(selDate), 3).getFullYear()}`
+    : mode === 'week' ? `KW ${isoWeek(selDate)} · ${MONTHS[addDays(startOfWeek(selDate), 3).getMonth()].slice(0, 3)}. ${addDays(startOfWeek(selDate), 3).getFullYear()}`
       : selDate.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
   const newAt = (date: string, min = 9 * 60) => openEvent({ start: `${date}T${fmtMin(min)}`, end: `${date}T${fmtMin(Math.min(min + 60, 23 * 60 + 59))}` });
 
@@ -65,7 +65,7 @@ export function CalendarView() {
       </div>
       <div className="mb-3 flex items-center justify-between">
         <button className="tap grid h-9 w-9 place-items-center text-accent" aria-label="Zurück" onClick={() => step(-1)}><Icon name="ChevronLeft" /></button>
-        <h2 className="text-[19px] font-bold capitalize">{title}</h2>
+        <h2 className="min-w-0 truncate text-center text-[19px] font-bold">{title}</h2>
         <button className="tap grid h-9 w-9 place-items-center text-accent" aria-label="Weiter" onClick={() => step(1)}><Icon name="ChevronRight" /></button>
       </div>
 

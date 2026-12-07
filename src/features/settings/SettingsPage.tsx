@@ -315,8 +315,8 @@ function Privacy() {
     <>
       <List header="Speicher">
         <Row title="Belegt" value={fmtBytes(est.usage)} />
-        <Row title="Verfügbar (Browser-Kontingent)" value={fmtBytes(est.quota)} />
-        <Row title="Dauerhafter Speicher" value={est.persisted ? 'Aktiv' : 'Nicht garantiert'}
+        <Row title="Kontingent" value={fmtBytes(est.quota)} />
+        <Row title="Dauerhaft" subtitle={est.persisted ? 'Vom Browser zugesichert' : 'Nicht garantiert'} value={est.persisted ? 'Aktiv' : undefined}
           right={!est.persisted ? <Button size="sm" variant="tinted" onClick={async () => { const ok = await requestPersistentStorage(); setEst(await storageEstimate()); toast(ok ? 'Dauerhafter Speicher aktiv' : 'Browser hat abgelehnt – regelmäßig exportieren'); }}>Anfragen</Button> : undefined} />
       </List>
       <div className="card mb-7 space-y-3 p-4 text-[15px] leading-relaxed">

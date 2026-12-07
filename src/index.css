@@ -52,7 +52,8 @@ input, textarea, select { font-size: 16px; }
 input[type='date'], input[type='time'], input[type='datetime-local'] { -webkit-appearance: none; appearance: none; min-height: 32px; }
 input::-webkit-date-and-time-value { text-align: right; }
 img, svg { -webkit-user-drag: none; }
-input[type='date'] { min-width: 8.5rem; } input[type='time'] { min-width: 5.5rem; } input[type='datetime-local'] { min-width: 11.5rem; }
+input[type='date'] { min-width: 7.75rem; } input[type='time'] { min-width: 5rem; } input[type='datetime-local'] { min-width: 11rem; }
+#main { overflow-x: clip; }
 a, button { -webkit-touch-callout: none; }
 .tabular-nums { font-variant-numeric: tabular-nums; }
 html.sheet-open main { pointer-events: none; }

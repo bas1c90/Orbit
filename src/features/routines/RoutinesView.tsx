@@ -94,11 +94,11 @@ export function RoutinesView() {
           text={tab === 'archive' ? undefined : 'Gewohnheiten wie Sport, Lernen oder Meditation aufbauen und Serien verfolgen.'}
           action={tab !== 'archive' && <Button icon="Plus" onClick={() => openRoutine()}>Routine erstellen</Button>} />
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {list.map((r) => {
             const streak = currentStreak(r);
             return (
-              <div key={r.id} className={clsx('card p-4', r.paused && 'opacity-60')}>
+              <div key={r.id} className={clsx('card min-w-0 p-4', r.paused && 'opacity-60')}>
                 <div className="flex items-center gap-3">
                   <RoutineCheck r={r} />
                   <button className="min-w-0 flex-1 text-left" onClick={() => openRoutine({ id: r.id })}>
@@ -130,7 +130,7 @@ export function RoutinesView() {
                       const done = r.completions.includes(d);
                       return (
                         <button key={d} disabled={d > t} onClick={() => toggleRoutine(r, d)} aria-label={`${parseDate(d).toLocaleDateString('de-DE')} umschalten`}
-                          className={clsx('grid h-8 w-8 place-items-center rounded-full text-[12px] font-medium disabled:opacity-30',
+                          className={clsx('grid aspect-square w-8 min-w-0 shrink place-items-center rounded-full text-[12px] font-medium disabled:opacity-30',
                             done ? `${tone(r.color).bg} text-white` : due ? 'bg-fill/15 text-label2' : 'text-label3/50', d === t && !done && 'ring-1 ring-accent')}>
                           {WEEKDAYS_SHORT[parseDate(d).getDay()].slice(0, 2)}
                         </button>
