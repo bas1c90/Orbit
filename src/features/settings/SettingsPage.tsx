@@ -16,6 +16,7 @@ import { formatDateTime } from '@/lib/date';
 import { uid } from '@/lib/id';
 import type { NotificationKind } from '@/types';
 import { AppIcon } from '@/components/ui/AppIcon';
+import { ShortcutHelp } from '@/features/shared/Shortcuts';
 import { BGS, DEFAULT_APP_NAME, DEFAULT_ICON, PALETTES, SHAPES, type AppIconConfig } from '@/lib/brand';
 
 const ACCENTS: { id: AccentColor; cls: string; label: string }[] = [
@@ -52,6 +53,7 @@ export function SettingsPage() {
 
 function SettingsRoot() {
   const s = useSettings();
+  const [keys, setKeys] = useState(false);
   const nav = useNavigate();
   const go = (p: string) => () => nav(`/einstellungen/${p}`);
   return (
@@ -69,7 +71,9 @@ function SettingsRoot() {
         <Row icon="LayoutGrid" iconBg="ios-indigo" title="Startseite & Widgets" chevron onClick={go('startseite')} />
         <Row icon="PanelsTopLeft" iconBg="ios-teal" title="Standardansichten" chevron onClick={go('ansichten')} />
         <Row icon="Bell" iconBg="ios-red" title="Mitteilungen" chevron onClick={go('mitteilungen')} />
+        <Row icon="Keyboard" iconBg="ios-gray" title="Tastaturkürzel" chevron onClick={() => setKeys(true)} className="hidden [@media(pointer:fine)]:flex" />
       </List>
+      <ShortcutHelp open={keys} onClose={() => setKeys(false)} />
       <List header="News">
         <Row icon="Sparkles" iconBg="ios-purple" title="Interessen & Themen" value={s.interests.filter((i) => i.enabled).length} chevron onClick={go('interessen')} />
         <Row icon="Rss" iconBg="ios-orange" title="Quellen & Abruf" chevron onClick={go('news')} />

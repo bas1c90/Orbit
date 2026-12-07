@@ -1,3 +1,4 @@
+import { Shortcuts } from '@/features/shared/Shortcuts';
 import { applyBranding } from '@/lib/brand';
 import { useEffect, useState, lazy, Suspense } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
@@ -70,6 +71,7 @@ export default function App() {
       <HashRouter>
         <EditorProvider>
           <ScrollToTop />
+          <Shortcuts />
           <ErrorBoundary>
             <Suspense fallback={<div className="py-24 text-center text-label3">Lade …</div>}>
             <Routes>

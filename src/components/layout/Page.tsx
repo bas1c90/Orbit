@@ -1,7 +1,7 @@
 import { useSettings } from '@/lib/settings';
 import clsx from 'clsx';
 import { useEffect, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useAppNav } from '@/lib/history';
 import { Icon } from '@/components/ui/Icon';
 
 /**
@@ -12,7 +12,7 @@ export function Page({ title, subtitle, actions, back, children, wide, toolbar, 
   title: string; subtitle?: ReactNode; actions?: ReactNode; back?: { label: string; to?: string }; children: ReactNode; wide?: boolean; toolbar?: ReactNode; largeTitle?: boolean;
 }) {
   const [scrolled, setScrolled] = useState(false);
-  const nav = useNavigate();
+  const { back: goBack } = useAppNav();
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > (largeTitle ? 44 : 2));
     on();
@@ -32,7 +32,7 @@ export function Page({ title, subtitle, actions, back, children, wide, toolbar, 
         <div className={clsx('mx-auto grid h-11 grid-cols-[minmax(44px,1fr)_minmax(0,max-content)_minmax(max-content,1fr)] items-center gap-1 px-2 pl-safe pr-safe', wide ? 'max-w-6xl' : 'max-w-3xl', 'md:px-6')}>
           <div className="flex min-w-0 items-center">
             {back && (
-              <button type="button" onClick={() => (back.to ? nav(back.to) : nav(-1))} aria-label={`Zurück zu ${back.label}`}
+              <button type="button" onClick={() => goBack(back.to)} aria-label={`Zurück zu ${back.label}`}
                 className="tap flex h-11 min-w-0 max-w-full items-center text-[17px] text-accent">
                 <Icon name="ChevronLeft" size={28} strokeWidth={2.2} className="-ml-1 -mr-0.5 shrink-0" />
                 {backText && <span className="truncate">{backText}</span>}

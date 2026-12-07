@@ -6,6 +6,14 @@ import { Icon } from '@/components/ui/Icon';
 import { NAV, PLANNING_SUB } from './nav';
 import { db } from '@/db/db';
 import { useSettings } from '@/lib/settings';
+import { useAppNav } from '@/lib/history';
+import type { MouseEvent } from 'react';
+
+/** Tab-Links: kein Stapeln im Verlauf, Home springt an den Anfang zurück. */
+function useTabClick() {
+  const { goTab } = useAppNav();
+  return (to: string) => (e: MouseEvent) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); goTab(to); };
+}
 
 function useUnread() {
   return useLiveQuery(() => db.notifications.filter((n) => !n.read && !n.dismissed).count(), [], 0);
@@ -15,6 +23,7 @@ function Sidebar() {
   const unread = useUnread();
   const { name, appName } = useSettings();
   const loc = useLocation();
+  const tab = useTabClick();
   const link = (active: boolean) => clsx('flex h-9 items-center gap-3 rounded-lg px-2.5 text-[15px] font-medium transition-colors',
     active ? 'bg-accent text-white' : 'text-label hover:bg-fill/15');
   return (
@@ -29,13 +38,13 @@ function Sidebar() {
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-2">
         {NAV.map((n) => (
           <div key={n.to}>
-            <NavLink to={n.to} end={'end' in n} className={({ isActive }) => link(isActive && !(n.to === '/planung' && loc.pathname !== '/planung'))}>
+            <NavLink to={n.to} end={'end' in n} onClick={tab(n.to)} className={({ isActive }) => link(isActive && !(n.to === '/planung' && loc.pathname !== '/planung'))}>
               <Icon name={n.icon} size={19} />{n.label}
             </NavLink>
             {n.to === '/planung' && (
               <div className="ml-4 mt-0.5 space-y-0.5 border-l border-sep/30 pl-2">
                 {PLANNING_SUB.map((s) => (
-                  <NavLink key={s.to} to={s.to} className={({ isActive }) => clsx('flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-[14px] transition-colors', isActive ? 'bg-accent/15 font-semibold text-accent' : 'text-label2 hover:bg-fill/15')}>
+                  <NavLink key={s.to} to={s.to} onClick={tab(s.to)} className={({ isActive }) => clsx('flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-[14px] transition-colors', isActive ? 'bg-accent/15 font-semibold text-accent' : 'text-label2 hover:bg-fill/15')}>
                     <Icon name={s.icon} size={16} />{s.label}
                   </NavLink>
                 ))}
@@ -45,22 +54,23 @@ function Sidebar() {
         ))}
       </nav>
       <div className="space-y-0.5 px-3 pb-4">
-        <NavLink to="/benachrichtigungen" className={({ isActive }) => link(isActive)}>
+        <NavLink to="/benachrichtigungen" onClick={tab('/benachrichtigungen')} className={({ isActive }) => link(isActive)}>
           <Icon name="Bell" size={19} /><span className="flex-1">Mitteilungen</span>
           {unread > 0 && <span className="rounded-full bg-ios-red px-1.5 text-[12px] font-semibold text-white">{unread}</span>}
         </NavLink>
-        <NavLink to="/einstellungen" className={({ isActive }) => link(isActive)}><Icon name="Settings" size={19} />Einstellungen</NavLink>
+        <NavLink to="/einstellungen" onClick={tab('/einstellungen')} className={({ isActive }) => link(isActive)}><Icon name="Settings" size={19} />Einstellungen</NavLink>
       </div>
     </aside>
   );
 }
 
 function TabBar() {
+  const tab = useTabClick();
   return (
     <nav className="glass hairline-t fixed inset-x-0 bottom-0 z-30 pb-safe md:hidden" aria-label="Hauptnavigation">
       <div className="mx-auto flex h-[50px] max-w-lg items-stretch pl-safe pr-safe">
         {NAV.map((n) => (
-          <NavLink key={n.to} to={n.to} end={'end' in n}
+          <NavLink key={n.to} to={n.to} end={'end' in n} onClick={tab(n.to)}
             className={({ isActive }) => clsx('flex flex-1 flex-col items-center justify-center gap-0.5 pt-1 text-[10px] font-medium transition-colors', isActive ? 'text-accent' : 'text-label3')}>
             {({ isActive }) => (<><Icon name={n.icon} size={24} strokeWidth={isActive ? 2.2 : 1.8} /><span>{n.label}</span></>)}
           </NavLink>

@@ -3,6 +3,9 @@ import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { Icon } from './Icon';
 import { tone } from '@/lib/meta';
 
+/** Kurzes haptisches Feedback (Android; iOS-Browser unterstützen keine Vibration). */
+export function haptic(ms = 8) { try { navigator.vibrate?.(ms); } catch { /* nicht unterstützt */ } }
+
 export function Card({ className, children, ...rest }: React.HTMLAttributes<HTMLDivElement>) {
   return <div className={clsx('card', className)} {...rest}>{children}</div>;
 }
@@ -84,7 +87,7 @@ export function IconButton({ icon, label, onClick, className, badge, tint = true
 
 export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label?: string }) {
   return (
-    <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)}
+    <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => { haptic(); onChange(!checked); }}
       className={clsx('relative block h-[31px] w-[51px] shrink-0 overflow-hidden rounded-full p-0 transition-colors duration-200', checked ? 'bg-ios-green' : 'bg-fill/30')}>
       <span aria-hidden className={clsx('pointer-events-none absolute left-0 top-[2px] block h-[27px] w-[27px] rounded-full bg-white shadow-[0_3px_8px_rgba(0,0,0,.15),0_3px_1px_rgba(0,0,0,.06)] transition-transform duration-200 ease-[cubic-bezier(.32,.72,0,1)]',
         checked ? 'translate-x-[22px]' : 'translate-x-[2px]')} />
@@ -163,7 +166,7 @@ export function SectionTitle({ children, action, className }: { children: ReactN
 
 export function Checkbox({ checked, onChange, color = 'accent', label, size = 24 }: { checked: boolean; onChange: () => void; color?: string; label: string; size?: number }) {
   return (
-    <button type="button" role="checkbox" aria-checked={checked} aria-label={label} onClick={(e) => { e.stopPropagation(); onChange(); }}
+    <button type="button" role="checkbox" aria-checked={checked} aria-label={label} onClick={(e) => { e.stopPropagation(); haptic(); onChange(); }}
       className="tap grid shrink-0 place-items-center rounded-full -m-2 p-2">
       <span style={{ width: size, height: size }}
         className={clsx('grid place-items-center rounded-full border-[1.5px] transition-colors',

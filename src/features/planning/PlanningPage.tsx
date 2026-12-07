@@ -29,7 +29,7 @@ export function PlanningPage() {
       toolbar={
         <nav className="grid grid-cols-4 gap-1 rounded-[10px] bg-fill/20 p-[2px] md:hidden" aria-label="Planung">
           {PLANNING_SUB.map((s) => (
-            <NavLink key={s.to} to={s.to} className={({ isActive }) => clsx('flex h-8 items-center justify-center rounded-[8px] text-[14px] font-medium transition-all', isActive ? 'bg-white text-black shadow dark:bg-[#636366] dark:text-white' : 'text-label')}>
+            <NavLink key={s.to} to={s.to} replace className={({ isActive }) => clsx('flex h-8 items-center justify-center rounded-[8px] text-[14px] font-medium transition-all', isActive ? 'bg-white text-black shadow dark:bg-[#636366] dark:text-white' : 'text-label')}>
               {s.label}
             </NavLink>
           ))}

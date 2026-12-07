@@ -37,7 +37,7 @@
 .dark[data-surface='graphite'] { --bg: 18 18 20; --bg2: 36 36 40; --card: 36 36 40; --bar-bg: 26 26 29; }
 .dark[data-surface='midnight'] { --bg: 7 11 24; --bg2: 20 27 48; --card: 20 27 48; --bar-bg: 13 18 34; }
 /* Ecken */
-:root { --r-card: 14px; --r-sheet: 22px; --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", Inter, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+:root { --r-card: 14px; --r-sheet: 22px; --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif; }
 [data-radius='sharp'] { --r-card: 8px; --r-sheet: 14px; }
 [data-radius='round'] { --r-card: 22px; --r-sheet: 30px; }
 /* Schrift */
@@ -64,6 +64,16 @@ input::-webkit-date-and-time-value { text-align: right; }
 img, svg { -webkit-user-drag: none; }
 input[type='date'] { min-width: 7.75rem; } input[type='time'] { min-width: 5rem; } input[type='datetime-local'] { min-width: 11rem; }
 #main { overflow-x: clip; }
+/* Windows/Linux: schlanke, dezente Scrollbalken statt der breiten System-Balken */
+@media (pointer: fine) {
+  * { scrollbar-width: thin; scrollbar-color: rgb(var(--fill) / .45) transparent; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgb(var(--fill) / .4); border-radius: 10px; border: 3px solid transparent; background-clip: content-box; }
+  ::-webkit-scrollbar-thumb:hover { background-color: rgb(var(--fill) / .65); }
+}
+/* Querformat auf Handys: Navigationsleiste kompakter, nichts unter der Notch */
+@media (orientation: landscape) and (max-height: 500px) { .pt-safe { padding-top: max(env(safe-area-inset-top), 4px); } }
 a, button { -webkit-touch-callout: none; }
 .tabular-nums { font-variant-numeric: tabular-nums; }
 html.sheet-open main { pointer-events: none; }

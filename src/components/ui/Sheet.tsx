@@ -32,6 +32,25 @@ export function Sheet({ open, onClose, title, children, left, right, size = 'md'
     if (dy > 140 || (dy > 50 && v > 0.6)) onClose();
     setDy(0);
   };
+  // Android-Zurück-Taste / Browser-Zurück schließt zuerst das offene Fenster statt die Seite zu verlassen
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    if (!open) return;
+    const id = Math.random().toString(36).slice(2);
+    let pushed = true;
+    window.history.pushState({ ...(window.history.state || {}), __sheet: id }, '');
+    const onPop = () => {
+      if (pushed && window.history.state?.__sheet !== id) { pushed = false; closeRef.current(); }
+    };
+    window.addEventListener('popstate', onPop);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      // Per Knopf geschlossen: den Hilfseintrag wieder entfernen (nur wenn er noch oben liegt)
+      if (pushed && window.history.state?.__sheet === id) window.history.back();
+    };
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
