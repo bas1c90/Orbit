@@ -82,8 +82,14 @@ html.sheet-open main { pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; } }
 
 @layer components {
-  .glass { background: rgb(var(--bar-bg) / .78); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
-  .no-transparency .glass { background: rgb(var(--bar-bg)); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  /* Milchglas: Der Unschärfe-Filter liegt auf einer eigenen Hintergrund-Ebene. Läge er auf dem Element selbst,
+     rendert Safari (iOS) dessen Inhalt – Symbole, Text – teils in niedriger Auflösung und damit unscharf. */
+  .glass { isolation: isolate; }
+  .glass::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; box-shadow: inherit;
+    background: rgb(var(--bar-bg) / .78); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+  }
+  .no-transparency .glass::before { background: rgb(var(--bar-bg)); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .hairline-b { box-shadow: inset 0 -0.5px 0 var(--c-sep); }
   .hairline-t { box-shadow: inset 0 0.5px 0 var(--c-sep); }
   .card { @apply bg-card rounded-card; }

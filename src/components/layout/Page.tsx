@@ -34,8 +34,8 @@ export function Page({ title, subtitle, actions, back, children, wide, toolbar, 
   // Wie unter iOS: Reicht der Platz nicht, wird aus dem Zurück-Titel „Zurück“
   const backText = !back ? '' : back.label.length + title.length <= 24 ? back.label : title.length <= 20 ? 'Zurück' : '';
   return (
-    <div className="animate-fade-in">
-      <header className={clsx('sticky top-0 z-20 pt-safe transition-[background-color,box-shadow] duration-200', !largeTitle ? 'glass hairline-b' : atTop ? 'bg-bg' : scrolled ? 'glass hairline-b' : 'glass')}>
+    <div>
+      <header className={clsx('sticky top-0 z-20 pt-safe', !largeTitle ? 'glass hairline-b' : atTop ? 'bg-bg' : scrolled ? 'glass hairline-b' : 'glass')}>
         {/* Drei Spalten: Zurück | Titel | Aktionen – nichts kann sich überlappen; zu lange Texte werden gekürzt */}
         <div className={clsx('mx-auto grid h-11 grid-cols-[minmax(44px,1fr)_minmax(0,max-content)_minmax(max-content,1fr)] items-center gap-1 px-2 pl-safe pr-safe', wide ? 'max-w-6xl' : 'max-w-3xl', 'md:px-6')}>
           <div className="flex min-w-0 items-center">
@@ -53,7 +53,7 @@ export function Page({ title, subtitle, actions, back, children, wide, toolbar, 
           <div className="flex min-w-0 items-center justify-end">{actions}</div>
         </div>
       </header>
-      <div className={clsx('mx-auto overflow-x-clip px-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:px-8', wide ? 'max-w-6xl' : 'max-w-3xl')}>
+      <div className={clsx('animate-fade-in mx-auto overflow-x-clip px-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:px-8', wide ? 'max-w-6xl' : 'max-w-3xl')}>
         {largeTitle && (
           <div ref={bigRef} className="mb-4 pt-1">
             <h1 className="text-[34px] font-bold leading-tight tracking-tight">{title}</h1>

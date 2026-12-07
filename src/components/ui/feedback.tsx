@@ -35,7 +35,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
         <>
           <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+62px)] z-[70] flex flex-col-reverse items-center gap-2 px-4 md:bottom-6 md:pl-[244px]" aria-live="polite">
             {toasts.map((t) => (
-              <div key={t.id} className="glass pointer-events-auto flex max-w-full items-center gap-2 rounded-full px-4 py-2.5 text-[15px] font-medium shadow-[0_8px_30px_rgba(0,0,0,.25)] animate-slide-up">
+              <div key={t.id} className="glass relative pointer-events-auto flex max-w-full items-center gap-2 rounded-full px-4 py-2.5 text-[15px] font-medium shadow-[0_8px_30px_rgba(0,0,0,.25)] animate-slide-up">
                 {t.icon && <Icon name={t.icon} size={18} className="text-accent" />}
                 <span>{t.text}</span>
                 {t.action && <button className="ml-2 font-semibold text-accent" onClick={() => { t.action!.onClick(); setToasts((x) => x.filter((y) => y.id !== t.id)); }}>{t.action.label}</button>}
