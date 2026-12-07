@@ -5,13 +5,13 @@ Jede Änderung auf `main` wird automatisch gebaut und veröffentlicht (`.github/
 
 ## 1. GitHub einrichten (einmalig, ca. 5 Minuten)
 1. Kostenloses Konto auf https://github.com anlegen (falls noch nicht vorhanden).
-2. Neues Repository anlegen, z. B. `command-center` (öffentlich – für GitHub Pages im Gratis-Tarif nötig;
+2. Neues Repository anlegen, `Orbit` (öffentlich – für GitHub Pages im Gratis-Tarif nötig;
    der Code enthält keine persönlichen Daten, die bleiben auf deinem Gerät).
 3. GitHub mit Claude verbinden: https://claude.ai/connect-github – dabei die Claude GitHub App für dieses Repository erlauben.
 4. Claude Bescheid geben – Claude lädt den Code hoch.
 5. Im Repository: **Settings → Pages → Source: „GitHub Actions“** auswählen.
 
-Nach 1–2 Minuten ist die App erreichbar unter `https://DEIN-NAME.github.io/command-center/`.
+Nach 1–2 Minuten ist die App erreichbar unter **https://bas1c90.github.io/Orbit/**.
 
 ## 2. Auf dem iPhone installieren
 1. Die Adresse in **Safari** öffnen.
@@ -27,7 +27,7 @@ Viele Nachrichtenseiten erlauben den direkten Abruf aus dem Browser nicht. Ein e
 1. Kostenloses Konto auf https://dash.cloudflare.com anlegen.
 2. **Workers & Pages → Create → Worker** → Namen vergeben → Deploy → **Edit code**.
 3. Inhalt von `worker/news-proxy.js` einfügen, in Zeile `ALLOWED_ORIGIN` deine Adresse eintragen
-   (z. B. `https://DEIN-NAME.github.io`, ohne Pfad und ohne `/` am Ende) → **Deploy**.
+   (bereits eingetragen: `https://bas1c90.github.io`) → **Deploy**.
 4. In der App: **Einstellungen → News → Proxy**: `https://DEIN-WORKER.DEIN-KONTO.workers.dev/?url={url}`
 
 ## Updates

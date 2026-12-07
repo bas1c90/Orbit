@@ -9,7 +9,7 @@
  * Einrichtung: siehe DEPLOY.md, Abschnitt „News-Proxy“.
  * In der App eintragen: https://<dein-worker>.workers.dev/?url={url}
  */
-const ALLOWED_ORIGIN = 'https://DEIN-GITHUB-NAME.github.io'; // <- anpassen (ohne Schrägstrich am Ende)
+const ALLOWED_ORIGIN = 'https://bas1c90.github.io'; // Adresse der App (ohne Pfad, ohne / am Ende)
 const MAX_BYTES = 3 * 1024 * 1024;
 
 function cors(origin) {
