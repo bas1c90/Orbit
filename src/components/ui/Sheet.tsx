@@ -77,7 +77,7 @@ export function Sheet({ open, onClose, title, children, left, right, size = 'md'
       <div className="absolute inset-0 bg-black/40 animate-fade-in" style={dy ? { opacity: Math.max(0.2, 1 - dy / 500) } : undefined} onClick={onClose} />
       <div ref={ref} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}
         style={dy ? { transform: `translateY(${dy}px)`, transition: 'none' } : { transition: 'transform .3s cubic-bezier(.32,.72,0,1)' }}
-        className={clsx('relative flex max-h-[94dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-t-sheet bg-bg shadow-2xl animate-sheet-in dark:bg-[#1c1c1e]',
+        className={clsx('relative flex max-h-[min(94dvh,calc(100dvh-env(safe-area-inset-top)-min(20px,env(safe-area-inset-top))-6px))] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-t-sheet bg-bg shadow-2xl animate-sheet-in dark:bg-[#1c1c1e]',
           'md:max-h-[86vh] md:rounded-sheet md:animate-pop-in', size === 'lg' ? 'md:max-w-2xl' : 'md:max-w-lg')}>
         <div className="mx-auto mt-1.5 h-[5px] w-9 shrink-0 rounded-full bg-fill/40 md:hidden" />
         {(title || left || right) && (

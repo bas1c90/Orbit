@@ -17,7 +17,7 @@ export function Onboarding() {
   const [step, setStep] = useState(0);
   const [name, setName] = useState(s.name);
   return (
-    <div className="fixed inset-0 z-[60] flex flex-col bg-bg pt-safe pb-safe animate-fade-in" role="dialog" aria-modal="true" aria-labelledby="onb-title">
+    <div className="fixed inset-0 z-[60] flex flex-col bg-bg pt-bar pb-safe animate-fade-in" role="dialog" aria-modal="true" aria-labelledby="onb-title">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col overflow-y-auto px-8 pt-14">
         {step === 0 ? (
           <>
