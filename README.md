@@ -1,4 +1,6 @@
-# Personal Command Center
+# Orbit
+
+Dein Tag im Blick: Ziele, Planung, Routinen, Notizen und News.
 
 Persönliche Kommandozentrale als **Progressive Web App**: Ziele, Aufgaben, Deadlines, Kalender, Routinen, News und Insights – im iOS-Stil, Mobile First, vollständig lokal.
 

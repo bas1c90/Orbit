@@ -6,7 +6,7 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', '"SF Pro Display"', 'Inter', '"Segoe UI"', 'Roboto', 'Helvetica', 'Arial', 'sans-serif'],
+        sans: ['var(--font)'],
       },
       colors: {
         bg: 'rgb(var(--bg) / <alpha-value>)',
@@ -31,7 +31,7 @@ export default {
           gray: 'rgb(var(--gray) / <alpha-value>)',
         },
       },
-      borderRadius: { card: '14px', sheet: '22px' },
+      borderRadius: { card: 'var(--r-card)', sheet: 'var(--r-sheet)' },
       keyframes: {
         'sheet-in': { from: { transform: 'translateY(100%)' }, to: { transform: 'translateY(0)' } },
         'fade-in': { from: { opacity: '0' }, to: { opacity: '1' } },

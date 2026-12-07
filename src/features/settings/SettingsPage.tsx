@@ -15,6 +15,8 @@ import { syncNotifications } from '@/lib/notifications';
 import { formatDateTime } from '@/lib/date';
 import { uid } from '@/lib/id';
 import type { NotificationKind } from '@/types';
+import { AppIcon } from '@/components/ui/AppIcon';
+import { BGS, DEFAULT_APP_NAME, DEFAULT_ICON, PALETTES, SHAPES, type AppIconConfig } from '@/lib/brand';
 
 const ACCENTS: { id: AccentColor; cls: string; label: string }[] = [
   { id: 'blue', cls: 'bg-ios-blue', label: 'Blau' }, { id: 'indigo', cls: 'bg-ios-indigo', label: 'Indigo' }, { id: 'purple', cls: 'bg-ios-purple', label: 'Lila' },
@@ -23,7 +25,7 @@ const ACCENTS: { id: AccentColor; cls: string; label: string }[] = [
 ];
 
 const SECTIONS: Record<string, string> = {
-  darstellung: 'Darstellung', startseite: 'Startseite', interessen: 'Interessen & News-Themen', news: 'News-Quellen & Abruf',
+  darstellung: 'Design & Symbol', startseite: 'Startseite', interessen: 'Interessen & News-Themen', news: 'News-Quellen & Abruf',
   mitteilungen: 'Mitteilungen', ansichten: 'Standardansichten', daten: 'Daten & Sicherung', datenschutz: 'Datenschutz & Speicherung',
 };
 
@@ -63,7 +65,7 @@ function SettingsRoot() {
         </div>
       </List>
       <List header="Personalisierung">
-        <Row icon="SunMoon" iconBg="ios-blue" title="Darstellung" value={s.theme === 'dark' ? 'Dunkel' : s.theme === 'light' ? 'Hell' : 'Automatisch'} chevron onClick={go('darstellung')} />
+        <Row left={<AppIcon className="h-[29px] w-[29px] shrink-0" />} title="Design & App-Symbol" value={s.theme === 'dark' ? 'Dunkel' : s.theme === 'light' ? 'Hell' : 'Automatisch'} chevron onClick={go('darstellung')} />
         <Row icon="LayoutGrid" iconBg="ios-indigo" title="Startseite & Widgets" chevron onClick={go('startseite')} />
         <Row icon="PanelsTopLeft" iconBg="ios-teal" title="Standardansichten" chevron onClick={go('ansichten')} />
         <Row icon="Bell" iconBg="ios-red" title="Mitteilungen" chevron onClick={go('mitteilungen')} />
@@ -76,15 +78,79 @@ function SettingsRoot() {
         <Row icon="HardDrive" iconBg="ios-gray" title="Daten & Sicherung" chevron onClick={go('daten')} />
         <Row icon="ShieldCheck" iconBg="ios-green" title="Datenschutz & Speicherung" chevron onClick={go('datenschutz')} />
       </List>
-      <p className="pb-6 text-center text-[13px] text-label3">Personal Command Center · Version 1.0<br />Alle Daten bleiben auf diesem Gerät.</p>
+      <p className="pb-6 text-center text-[13px] text-label3">{s.appName || 'Orbit'} · Version 1.2<br />Alle Daten bleiben auf diesem Gerät.</p>
     </Page>
+  );
+}
+
+function Tile({ selected, onClick, label, children }: { selected: boolean; onClick: () => void; label: string; children: React.ReactNode }) {
+  return (
+    <button type="button" aria-pressed={selected} aria-label={label} onClick={onClick} className="tap flex min-w-0 flex-col items-center gap-1.5">
+      <span className={clsx('grid w-full place-items-center rounded-[18px] p-1 ring-2 transition', selected ? 'ring-accent' : 'ring-transparent')}>{children}</span>
+      <span className={clsx('max-w-full truncate text-[13px]', selected ? 'font-semibold text-accent' : 'text-label2')}>{label}</span>
+    </button>
   );
 }
 
 function Appearance() {
   const s = useSettings();
+  const { toast } = useFeedback();
+  const icon = s.appIcon;
+  const setIcon = (patch: Partial<AppIconConfig>) => setSettings({ appIcon: { ...icon, ...patch } });
+  const [name, setName] = useState(s.appName);
+  const pal = PALETTES.find((p) => p.id === icon.palette)!;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
   return (
     <>
+      {/* Vorschau wie auf dem Home-Bildschirm */}
+      <div className="mb-7 flex flex-col items-center rounded-card bg-gradient-to-br from-[#3a4a7a] via-[#25304f] to-[#121726] px-4 py-7 text-white">
+        <AppIcon className="h-[84px] w-[84px] drop-shadow-xl" alt="Vorschau des App-Symbols" />
+        <span className="mt-2 max-w-[10rem] truncate text-[14px] font-medium drop-shadow">{s.appName || DEFAULT_APP_NAME}</span>
+      </div>
+
+      <List header="App-Name" footer="Erscheint in der Seitenleiste, im Browser-Tab und unter dem Symbol auf dem Home-Bildschirm. Kurze Namen (bis ca. 12 Zeichen) passen dort am besten.">
+        <TextField label="App-Name" value={name} maxLength={20} placeholder={DEFAULT_APP_NAME}
+          onChange={(v) => { setName(v); setSettings({ appName: v.trim() || DEFAULT_APP_NAME }); }} />
+      </List>
+
+      <List header="App-Symbol · Form">
+        <div className="grid grid-cols-4 gap-2 p-3">
+          {SHAPES.map((x) => (
+            <Tile key={x.id} label={x.label} selected={icon.shape === x.id} onClick={() => setIcon({ shape: x.id })}>
+              <AppIcon config={{ ...icon, shape: x.id }} className="w-full max-w-[72px]" />
+            </Tile>
+          ))}
+        </div>
+      </List>
+
+      <List header="App-Symbol · Farbe">
+        <div className="grid grid-cols-4 justify-items-center gap-y-3 p-4 sm:grid-cols-7">
+          {PALETTES.map((p) => (
+            <button key={p.id} type="button" aria-label={p.label} aria-pressed={icon.palette === p.id} onClick={() => setIcon({ palette: p.id })}
+              className="flex w-[3.4rem] flex-col items-center gap-1">
+              <span className={clsx('grid h-10 w-10 place-items-center rounded-full ring-2 ring-offset-2 ring-offset-card', icon.palette === p.id ? 'ring-accent' : 'ring-transparent')}
+                style={{ background: `linear-gradient(135deg, ${p.colors[0]}, ${p.colors[1]})` }}>
+                {icon.palette === p.id && <Icon name="Check" size={18} strokeWidth={3} className={p.id === 'mono' || p.id === 'gold' ? 'text-black/70' : 'text-white'} />}
+              </span>
+              <span className={clsx('text-[12px]', icon.palette === p.id ? 'font-semibold text-accent' : 'text-label3')}>{p.label}</span>
+            </button>
+          ))}
+        </div>
+      </List>
+
+      <List header="App-Symbol · Hintergrund"
+        footer={ios
+          ? <>iOS übernimmt ein neues Symbol nur beim Hinzufügen: App vom Home-Bildschirm entfernen, diese Seite in Safari öffnen und erneut <b>Teilen → „Zum Home-Bildschirm“</b> wählen. Deine Daten bleiben dabei erhalten.</>
+          : <>In der App und im Browser-Tab erscheint sofort dein Symbol. Auf iPhone/iPad wird es beim (erneuten) Hinzufügen zum Home-Bildschirm übernommen; eine bereits installierte Desktop-App behält das Standardsymbol.</>}>
+        <div className="grid grid-cols-3 gap-3 p-3">
+          {BGS.map((x) => (
+            <Tile key={x.id} label={x.label} selected={icon.bg === x.id} onClick={() => setIcon({ bg: x.id })}>
+              <AppIcon config={{ ...icon, bg: x.id }} className="w-full max-w-[72px]" />
+            </Tile>
+          ))}
+        </div>
+      </List>
+
       <List header="Erscheinungsbild">
         <div className="grid grid-cols-3 gap-3 p-4">
           {([['light', 'Hell', 'Sun'], ['dark', 'Dunkel', 'Moon'], ['auto', 'Automatisch', 'SunMoon']] as const).map(([v, l, i]) => (
@@ -97,22 +163,62 @@ function Appearance() {
           ))}
         </div>
       </List>
-      <List header="Akzentfarbe">
+
+      <List header="Hintergrund im Dunkelmodus">
+        <div className="grid grid-cols-3 gap-3 p-4">
+          {([['black', 'Schwarz', '#000000', '#1c1c1e'], ['graphite', 'Graphit', '#121214', '#242428'], ['midnight', 'Mitternacht', '#070b18', '#141b30']] as const).map(([v, l, bg, card]) => (
+            <button key={v} type="button" aria-pressed={s.surface === v} onClick={() => setSettings({ surface: v })} className="flex flex-col items-center gap-2">
+              <span className={clsx('flex h-16 w-full flex-col justify-end gap-1 rounded-xl border-2 p-2', s.surface === v ? 'border-accent' : 'border-sep/30')} style={{ background: bg }}>
+                <span className="h-2.5 w-3/4 rounded" style={{ background: card }} /><span className="h-2.5 w-1/2 rounded" style={{ background: card }} />
+              </span>
+              <span className={clsx('text-[14px]', s.surface === v && 'font-semibold text-accent')}>{l}</span>
+            </button>
+          ))}
+        </div>
+      </List>
+
+      <List header="Akzentfarbe" footer="Farbe für Schalter, Links und Hervorhebungen.">
         <div className="grid grid-cols-8 place-items-center gap-1 p-4">
           {ACCENTS.map((a) => (
             <button key={a.id} aria-label={a.label} aria-pressed={s.accent === a.id} onClick={() => setSettings({ accent: a.id })}
               className={clsx('grid h-9 w-9 place-items-center rounded-full text-white', a.cls)}>{s.accent === a.id && <Icon name="Check" size={18} strokeWidth={3} />}</button>
           ))}
         </div>
+        <button type="button" onClick={() => { setSettings({ accent: pal.accent as AccentColor }); toast('Akzent an App-Symbol angepasst', { icon: 'Palette' }); }}
+          className="row-tap flex w-full items-center gap-2 px-4 py-3 text-left text-[17px] text-accent">
+          <span className="h-5 w-5 rounded-full" style={{ background: `linear-gradient(135deg, ${pal.colors[0]}, ${pal.colors[1]})` }} />Passend zum App-Symbol
+        </button>
       </List>
-      <List header="Text & Bewegung">
+
+      <List header="Ecken & Schrift">
+        <div className="px-4 py-3">
+          <p className="mb-2 text-[17px]">Ecken</p>
+          <Segmented value={s.radius} onChange={(v) => setSettings({ radius: v })} options={[{ value: 'sharp', label: 'Kantig' }, { value: 'default', label: 'Standard' }, { value: 'round', label: 'Rund' }]} />
+        </div>
+        <div className="px-4 py-3">
+          <p className="mb-2 text-[17px]">Schrift</p>
+          <Segmented value={s.font} onChange={(v) => setSettings({ font: v })} options={[
+            { value: 'system', label: <span style={{ fontFamily: '-apple-system, BlinkMacSystemFont, Inter, sans-serif' }}>System</span> },
+            { value: 'rounded', label: <span style={{ fontFamily: 'ui-rounded, "SF Pro Rounded", Nunito, sans-serif' }}>Gerundet</span> },
+            { value: 'serif', label: <span style={{ fontFamily: 'ui-serif, "New York", Georgia, serif' }}>Serif</span> },
+          ]} />
+        </div>
         <div className="px-4 py-3">
           <p className="mb-2 text-[17px]">Textgröße</p>
           <Segmented value={s.textSize} onChange={(v) => setSettings({ textSize: v })} options={[{ value: 'small', label: 'Klein' }, { value: 'default', label: 'Standard' }, { value: 'large', label: 'Groß' }]} />
         </div>
+      </List>
+
+      <List header="Bewegung">
         <ToggleField label="Bewegung reduzieren" checked={s.reduceMotion} onChange={(v) => setSettings({ reduceMotion: v })} />
         <ToggleField label="Transparenz reduzieren" checked={s.reduceTransparency} onChange={(v) => setSettings({ reduceTransparency: v })} />
       </List>
+
+      <Button variant="gray" block onClick={() => {
+        setName(DEFAULT_APP_NAME);
+        setSettings({ appName: DEFAULT_APP_NAME, appIcon: DEFAULT_ICON, surface: 'black', radius: 'default', font: 'system', accent: 'blue', textSize: 'default' });
+        toast('Design zurückgesetzt', { icon: 'RotateCcw' });
+      }}>Design zurücksetzen</Button>
     </>
   );
 }
@@ -264,7 +370,7 @@ function DataSettings() {
 
   const doExport = async () => {
     const blob = await exportData();
-    downloadBlob(blob, `command-center-backup-${new Date().toISOString().slice(0, 10)}.json`);
+    downloadBlob(blob, `orbit-backup-${new Date().toISOString().slice(0, 10)}.json`);
     localStorage.setItem('pcc.lastExport', new Date().toISOString());
     toast('Export erstellt', { icon: 'Download' });
   };
@@ -293,7 +399,7 @@ function DataSettings() {
         <Row icon="Archive" iconBg="ios-orange" title="Jetzt Schnappschuss erstellen" onClick={async () => { await localSnapshot(); setSnaps(await listSnapshots()); toast('Schnappschuss gespeichert'); }} />
         {snaps.map((u) => (
           <Row key={u} title={u.split('/').pop()!.replace('.json', '')} subtitle="Herunterladen" icon="FileJson" iconBg="ios-gray"
-            onClick={async () => { const b = await getSnapshot(u); if (b) downloadBlob(b, `command-center-${u.split('/').pop()}`); }} />
+            onClick={async () => { const b = await getSnapshot(u); if (b) downloadBlob(b, `orbit-${u.split('/').pop()}`); }} />
         ))}
       </List>
       <List header="Zurücksetzen">

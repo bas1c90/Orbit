@@ -33,6 +33,16 @@
 [data-accent='orange'] { --accent: var(--orange); }
 [data-accent='green'] { --accent: var(--green); }
 [data-accent='teal'] { --accent: var(--teal); }
+/* Hintergrund im Dunkelmodus */
+.dark[data-surface='graphite'] { --bg: 18 18 20; --bg2: 36 36 40; --card: 36 36 40; --bar-bg: 26 26 29; }
+.dark[data-surface='midnight'] { --bg: 7 11 24; --bg2: 20 27 48; --card: 20 27 48; --bar-bg: 13 18 34; }
+/* Ecken */
+:root { --r-card: 14px; --r-sheet: 22px; --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", Inter, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+[data-radius='sharp'] { --r-card: 8px; --r-sheet: 14px; }
+[data-radius='round'] { --r-card: 22px; --r-sheet: 30px; }
+/* Schrift */
+[data-font='rounded'] { --font: ui-rounded, "SF Pro Rounded", -apple-system, "Nunito", "Varela Round", "Segoe UI", Roboto, sans-serif; }
+[data-font='serif'] { --font: ui-serif, "New York", "Iowan Old Style", Georgia, "Times New Roman", serif; }
 [data-text='small'] { font-size: 15px; }
 [data-text='large'] { font-size: 18px; }
 

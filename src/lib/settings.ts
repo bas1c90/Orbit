@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { DEFAULT_APP_NAME, DEFAULT_ICON, type AppIconConfig } from './brand';
 
 // Kleine Einstellungen liegen in LocalStorage (synchron beim Start verfügbar, z. B. für das Theme).
 export type ThemeMode = 'dark' | 'light' | 'auto';
@@ -35,6 +36,11 @@ export interface Settings {
   reduceMotion: boolean;
   reduceTransparency: boolean;
   textSize: 'small' | 'default' | 'large';
+  appName: string;
+  appIcon: AppIconConfig;
+  surface: 'black' | 'graphite' | 'midnight';
+  radius: 'sharp' | 'default' | 'round';
+  font: 'system' | 'rounded' | 'serif';
   widgets: WidgetConfig[];
   quickActions: QuickAction[];
   interests: Interest[];
@@ -90,6 +96,11 @@ export const DEFAULT_SETTINGS: Settings = {
   reduceMotion: false,
   reduceTransparency: false,
   textSize: 'default',
+  appName: DEFAULT_APP_NAME,
+  appIcon: DEFAULT_ICON,
+  surface: 'black',
+  radius: 'default',
+  font: 'system',
   widgets: [
     { id: 'capture', visible: true, size: 'full' },
     { id: 'progress', visible: true, size: 'half' },

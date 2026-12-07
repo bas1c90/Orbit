@@ -1,3 +1,4 @@
+import { useSettings } from '@/lib/settings';
 import clsx from 'clsx';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -18,7 +19,8 @@ export function Page({ title, subtitle, actions, back, children, wide, toolbar, 
     window.addEventListener('scroll', on, { passive: true });
     return () => window.removeEventListener('scroll', on);
   }, [largeTitle]);
-  useEffect(() => { document.title = `${title} · Command Center`; }, [title]);
+  const { appName } = useSettings();
+  useEffect(() => { document.title = `${title} · ${appName || 'Orbit'}`; }, [title, appName]);
 
   const showSmall = scrolled || !largeTitle;
   // Wie unter iOS: Reicht der Platz nicht, wird aus dem Zurück-Titel „Zurück“

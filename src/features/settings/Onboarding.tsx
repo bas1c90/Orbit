@@ -1,3 +1,4 @@
+import { AppIcon } from '@/components/ui/AppIcon';
 import { useState } from 'react';
 import clsx from 'clsx';
 import { Button } from '@/components/ui/primitives';
@@ -20,8 +21,8 @@ export function Onboarding() {
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col overflow-y-auto px-8 pt-14">
         {step === 0 ? (
           <>
-            <img src="./icon.svg" alt="" className="mx-auto mb-6 h-20 w-20 rounded-[22px] shadow-lg" />
-            <h1 id="onb-title" className="mb-8 text-center text-[32px] font-bold leading-tight tracking-tight">Willkommen in deinem Command Center</h1>
+            <AppIcon className="mx-auto mb-6 h-20 w-20 drop-shadow-lg" />
+            <h1 id="onb-title" className="mb-8 text-center text-[32px] font-bold leading-tight tracking-tight">Willkommen bei {s.appName || 'Orbit'}</h1>
             <ul className="space-y-6">
               {FEATURES.map((f) => (
                 <li key={f.title} className="flex items-start gap-4">

@@ -7,17 +7,22 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Command" />
-    <meta name="description" content="Persönliche Kommandozentrale: Ziele, Aufgaben, Kalender, Routinen, News und Insights." />
+    <meta name="apple-mobile-web-app-title" content="Orbit" />
+    <meta name="description" content="Orbit – dein Tag im Blick: Ziele, Aufgaben, Kalender, Routinen, News und Insights." />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-    <title>Command Center</title>
+    <title>Orbit</title>
     <script>
       try {
         var s = JSON.parse(localStorage.getItem('pcc.settings') || '{}');
         var t = s.theme || 'dark';
         var dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.classList.toggle('dark', dark);
+        var r = document.documentElement;
+        if (s.surface) r.dataset.surface = s.surface;
+        if (s.radius) r.dataset.radius = s.radius;
+        if (s.font) r.dataset.font = s.font;
+        if (s.accent) r.dataset.accent = s.accent;
       } catch (e) {}
     </script>
   </head>

@@ -1,5 +1,5 @@
 /**
- * News-Proxy für das Personal Command Center (Cloudflare Worker, kostenloser Tarif reicht).
+ * News-Proxy für Orbit (Cloudflare Worker, kostenloser Tarif reicht).
  *
  * Lädt öffentliche RSS/Atom/JSON-Feeds und gibt sie mit CORS-Header an die App zurück.
  * Sicherheit:

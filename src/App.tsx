@@ -1,3 +1,4 @@
+import { applyBranding } from '@/lib/brand';
 import { useEffect, useState, lazy, Suspense } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from '@/components/layout/AppShell';
@@ -27,16 +28,21 @@ function useThemeEffect() {
     const apply = () => {
       const dark = s.theme === 'dark' || (s.theme === 'auto' && mq.matches);
       root.classList.toggle('dark', dark);
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#000000' : '#f2f2f7');
+      const surf = { black: '#000000', graphite: '#121214', midnight: '#070b18' }[s.surface] || '#000000';
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? surf : '#f2f2f7');
     };
     apply();
     mq.addEventListener('change', apply);
     root.dataset.accent = s.accent;
     root.dataset.text = s.textSize;
+    root.dataset.surface = s.surface;
+    root.dataset.radius = s.radius;
+    root.dataset.font = s.font;
     root.classList.toggle('reduce-motion', s.reduceMotion);
     root.classList.toggle('no-transparency', s.reduceTransparency);
     return () => mq.removeEventListener('change', apply);
-  }, [s.theme, s.accent, s.textSize, s.reduceMotion, s.reduceTransparency]);
+  }, [s.theme, s.accent, s.textSize, s.reduceMotion, s.reduceTransparency, s.surface, s.radius, s.font]);
+  useEffect(() => { applyBranding(s.appIcon, s.appName).catch(() => undefined); }, [s.appIcon, s.appName]);
 }
 
 function useBackgroundJobs() {

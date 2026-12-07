@@ -1,3 +1,4 @@
+import { AppIcon } from '@/components/ui/AppIcon';
 import clsx from 'clsx';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -12,16 +13,16 @@ function useUnread() {
 
 function Sidebar() {
   const unread = useUnread();
-  const { name } = useSettings();
+  const { name, appName } = useSettings();
   const loc = useLocation();
   const link = (active: boolean) => clsx('flex h-9 items-center gap-3 rounded-lg px-2.5 text-[15px] font-medium transition-colors',
     active ? 'bg-accent text-white' : 'text-label hover:bg-fill/15');
   return (
     <aside className="glass fixed inset-y-0 left-0 z-30 hidden w-[244px] flex-col pl-safe md:flex" style={{ boxShadow: 'inset -0.5px 0 0 var(--c-sep)' }} aria-label="Hauptnavigation">
       <div className="flex h-16 items-center gap-2.5 px-5 pt-safe">
-        <img src="./icon.svg" alt="" className="h-8 w-8 rounded-[9px]" />
+        <AppIcon className="h-8 w-8" />
         <div className="min-w-0">
-          <p className="text-[15px] font-semibold leading-tight">Command Center</p>
+          <p className="text-[15px] font-semibold leading-tight">{appName || 'Orbit'}</p>
           {name && <p className="truncate text-[12px] text-label3">{name}</p>}
         </div>
       </div>
