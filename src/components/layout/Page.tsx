@@ -1,6 +1,6 @@
 import { useSettings } from '@/lib/settings';
 import clsx from 'clsx';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAppNav } from '@/lib/history';
 import { Icon } from '@/components/ui/Icon';
 
@@ -12,9 +12,17 @@ export function Page({ title, subtitle, actions, back, children, wide, toolbar, 
   title: string; subtitle?: ReactNode; actions?: ReactNode; back?: { label: string; to?: string }; children: ReactNode; wide?: boolean; toolbar?: ReactNode; largeTitle?: boolean;
 }) {
   const [scrolled, setScrolled] = useState(false);
+  const [atTop, setAtTop] = useState(true);
+  const bigRef = useRef<HTMLDivElement>(null);
   const { back: goBack } = useAppNav();
   useEffect(() => {
-    const on = () => setScrolled(window.scrollY > (largeTitle ? 44 : 2));
+    const on = () => {
+      const y = window.scrollY;
+      setScrolled(y > (largeTitle ? 44 : 2));
+      setAtTop(y <= 1);
+      // Großen Titel beim Hochschieben sanft ausblenden statt hart abzuschneiden (wie iOS)
+      if (bigRef.current) bigRef.current.style.opacity = String(Math.max(0, 1 - y / 28));
+    };
     on();
     window.addEventListener('scroll', on, { passive: true });
     return () => window.removeEventListener('scroll', on);
@@ -27,7 +35,7 @@ export function Page({ title, subtitle, actions, back, children, wide, toolbar, 
   const backText = !back ? '' : back.label.length + title.length <= 24 ? back.label : title.length <= 20 ? 'Zurück' : '';
   return (
     <div className="animate-fade-in">
-      <header className={clsx('sticky top-0 z-20 pt-safe transition-[background-color,box-shadow] duration-200', (scrolled || !largeTitle) ? 'glass hairline-b' : 'bg-bg')}>
+      <header className={clsx('sticky top-0 z-20 pt-safe transition-[background-color,box-shadow] duration-200', !largeTitle ? 'glass hairline-b' : atTop ? 'bg-bg' : scrolled ? 'glass hairline-b' : 'glass')}>
         {/* Drei Spalten: Zurück | Titel | Aktionen – nichts kann sich überlappen; zu lange Texte werden gekürzt */}
         <div className={clsx('mx-auto grid h-11 grid-cols-[minmax(44px,1fr)_minmax(0,max-content)_minmax(max-content,1fr)] items-center gap-1 px-2 pl-safe pr-safe', wide ? 'max-w-6xl' : 'max-w-3xl', 'md:px-6')}>
           <div className="flex min-w-0 items-center">
@@ -47,7 +55,7 @@ export function Page({ title, subtitle, actions, back, children, wide, toolbar, 
       </header>
       <div className={clsx('mx-auto overflow-x-clip px-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:px-8', wide ? 'max-w-6xl' : 'max-w-3xl')}>
         {largeTitle && (
-          <div className="mb-4 pt-1">
+          <div ref={bigRef} className="mb-4 pt-1">
             <h1 className="text-[34px] font-bold leading-tight tracking-tight">{title}</h1>
             {subtitle && <div className="mt-0.5 text-[15px] text-label3">{subtitle}</div>}
           </div>
