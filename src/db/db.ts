@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie';
-import type { ActivityLog, CalendarEvent, Goal, NewsArticle, NewsSource, NotificationItem, Routine, Task } from '@/types';
+import type { ActivityLog, CalendarEvent, Goal, NewsArticle, NewsSource, Note, NotificationItem, Routine, Task } from '@/types';
 
 /**
  * Lokale IndexedDB-Datenbank. Alle persönlichen Daten bleiben auf dem Gerät.
@@ -14,6 +14,7 @@ export class CommandCenterDB extends Dexie {
   sources!: Table<NewsSource, string>;
   notifications!: Table<NotificationItem, string>;
   activity!: Table<ActivityLog, number>;
+  notes!: Table<Note, string>;
 
   constructor() {
     super('personal-command-center');
@@ -27,12 +28,13 @@ export class CommandCenterDB extends Dexie {
       notifications: 'id, kind, at, read, dismissed',
       activity: '++id, date, type, refId',
     });
+    this.version(2).stores({ notes: 'id, updatedAt' });
   }
 }
 
 export const db = new CommandCenterDB();
 
-export const TABLES = ['goals', 'tasks', 'events', 'routines', 'articles', 'sources', 'notifications', 'activity'] as const;
+export const TABLES = ['goals', 'tasks', 'events', 'routines', 'articles', 'sources', 'notifications', 'activity', 'notes'] as const;
 export type TableName = (typeof TABLES)[number];
 
 /** Bittet den Browser, den Speicher dauerhaft zu halten (verhindert automatisches Löschen). */

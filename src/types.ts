@@ -63,7 +63,21 @@ export interface Recurrence {
   freq: RecurrenceFreq;
   interval: number; // alle n Einheiten
   byWeekday?: number[]; // 0=So … 6=Sa (für weekly)
+  /** Wechselnde Wochen: Woche 1 → weekPattern[0], Woche 2 → weekPattern[1] … (zählt ab der Woche des Startdatums) */
+  weekPattern?: number[][];
+  /** Monatlich: am selben Tag (15.), am n-ten Wochentag (2. Dienstag) oder am letzten Wochentag */
+  monthlyBy?: 'day' | 'nth' | 'last';
+  /** Endet nach n Terminen */
+  count?: number;
   until?: ISODate;
+}
+
+export interface Note {
+  id: ID;
+  createdAt: string;
+  updatedAt: string;
+  text: string;
+  pinned: boolean;
 }
 
 export interface ChecklistItem {

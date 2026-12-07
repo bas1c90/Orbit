@@ -5,7 +5,7 @@ export type ThemeMode = 'dark' | 'light' | 'auto';
 export type AccentColor = 'blue' | 'indigo' | 'purple' | 'pink' | 'red' | 'orange' | 'green' | 'teal';
 
 export type WidgetId =
-  | 'overview' | 'progress' | 'tasks' | 'deadlines' | 'events' | 'goals' | 'milestones' | 'routines' | 'news' | 'notifications' | 'quick';
+  | 'overview' | 'progress' | 'tasks' | 'deadlines' | 'events' | 'goals' | 'milestones' | 'routines' | 'news' | 'notifications' | 'quick' | 'capture' | 'notes';
 
 export interface WidgetConfig { id: WidgetId; visible: boolean; size: 'full' | 'half' }
 
@@ -39,7 +39,7 @@ export interface Settings {
   quickActions: QuickAction[];
   interests: Interest[];
   notifications: NotificationPrefs;
-  defaultPlanningView: 'tasks' | 'calendar' | 'routines';
+  defaultPlanningView: 'tasks' | 'calendar' | 'routines' | 'notes';
   defaultTaskView: 'today' | 'week' | 'all' | 'kanban' | 'calendar' | 'done' | 'overdue';
   defaultCalendarView: 'day' | 'week' | 'month';
   newsProxy: string; // optionaler CORS-Proxy / eigener Server-Endpunkt
@@ -68,6 +68,8 @@ export const DEFAULT_INTERESTS: Interest[] = [
 ];
 
 export const ALL_WIDGETS: { id: WidgetId; label: string; description: string }[] = [
+  { id: 'capture', label: 'Schnell eintragen', description: 'Termine & Aufgaben per Text, z. B. „Mo 13:00 Meeting“' },
+  { id: 'notes', label: 'Notizen', description: 'Schnelle Notizen und die neuesten Einträge' },
   { id: 'overview', label: 'Tagesübersicht', description: 'Aufgaben, Termine und Routinen heute' },
   { id: 'progress', label: 'Tagesfortschritt', description: 'Wie viel du heute geschafft hast' },
   { id: 'tasks', label: 'Wichtigste Aufgaben', description: 'Top-Aufgaben für heute' },
@@ -89,6 +91,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reduceTransparency: false,
   textSize: 'default',
   widgets: [
+    { id: 'capture', visible: true, size: 'full' },
     { id: 'progress', visible: true, size: 'half' },
     { id: 'overview', visible: true, size: 'half' },
     { id: 'quick', visible: true, size: 'full' },
@@ -100,6 +103,7 @@ export const DEFAULT_SETTINGS: Settings = {
     { id: 'milestones', visible: true, size: 'half' },
     { id: 'notifications', visible: true, size: 'half' },
     { id: 'news', visible: true, size: 'half' },
+    { id: 'notes', visible: true, size: 'half' },
   ],
   quickActions: ['task', 'goal', 'event', 'routine'],
   interests: DEFAULT_INTERESTS,
@@ -126,6 +130,9 @@ function load(): Settings {
     const merged: Settings = { ...DEFAULT_SETTINGS, ...raw, notifications: { ...DEFAULT_SETTINGS.notifications, ...(raw.notifications || {}) } };
     // Neue Widgets ergänzen, falls nach einem Update hinzugekommen
     const known = new Set(merged.widgets.map((w) => w.id));
+    // Neue Widgets nach einem Update: wie in der Standardanordnung (z. B. „Schnell eintragen“ oben) einfügen
+    merged.widgets = [...merged.widgets];
+    DEFAULT_SETTINGS.widgets.forEach((w, i) => { if (!known.has(w.id)) { merged.widgets.splice(Math.min(i, merged.widgets.length), 0, { ...w }); known.add(w.id); } });
     for (const w of ALL_WIDGETS) if (!known.has(w.id)) merged.widgets.push({ id: w.id, visible: false, size: 'half' });
     merged.widgets = merged.widgets.filter((w) => ALL_WIDGETS.some((a) => a.id === w.id));
     return merged;

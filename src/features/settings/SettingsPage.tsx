@@ -138,7 +138,7 @@ function DefaultViews() {
   return (
     <List footer="Legt fest, womit die Bereiche beim Öffnen starten.">
       <SelectField label="Planung startet mit" value={s.defaultPlanningView} onChange={(v) => setSettings({ defaultPlanningView: v })}
-        options={[{ value: 'tasks', label: 'Aufgaben' }, { value: 'calendar', label: 'Kalender' }, { value: 'routines', label: 'Routinen' }]} />
+        options={[{ value: 'tasks', label: 'Aufgaben' }, { value: 'calendar', label: 'Kalender' }, { value: 'routines', label: 'Routinen' }, { value: 'notes', label: 'Notizen' }]} />
       <SelectField label="Aufgaben-Ansicht" value={s.defaultTaskView} onChange={(v) => setSettings({ defaultTaskView: v })}
         options={[{ value: 'today', label: 'Heute' }, { value: 'week', label: 'Woche' }, { value: 'all', label: 'Alle' }, { value: 'kanban', label: 'Kanban' }, { value: 'calendar', label: 'Kalender' }, { value: 'overdue', label: 'Überfällig' }, { value: 'done', label: 'Erledigt' }]} />
       <SelectField label="Kalender-Ansicht" value={s.defaultCalendarView} onChange={(v) => setSettings({ defaultCalendarView: v })}

@@ -1,3 +1,4 @@
+import { sortNotes } from '@/features/notes/notes';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db/db';
 import { addDaysISO, today } from '@/lib/date';
@@ -32,6 +33,7 @@ export function useDashboardData() {
       notifications: notifications.sort((a, b) => b.at.localeCompare(a.at)),
       news: topStories(articles, 3),
       hasNewsSources: (await db.sources.count()) > 0,
+      notes: sortNotes(await db.notes.toArray()),
     };
   }, []);
 }

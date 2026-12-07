@@ -8,6 +8,7 @@ import { deleteEvent, newEvent, saveEvent } from '@/db/repo';
 import { EVENT_CATEGORY } from '@/lib/meta';
 import { parseDateTime, toLocalDateTime } from '@/lib/date';
 import type { CalendarEvent, EventCategory } from '@/types';
+import { recurrenceError } from '@/lib/recurrence';
 import { RecurrenceFields, REMINDER_OPTIONS } from './shared';
 
 export function EventEditor({ initial, onClose }: { initial: Partial<CalendarEvent>; onClose: () => void }) {
@@ -38,7 +39,8 @@ export function EventEditor({ initial, onClose }: { initial: Partial<CalendarEve
     const e: Record<string, string> = {};
     if (!ev.title.trim()) e.title = 'Bitte einen Titel eingeben.';
     if (ev.end < ev.start) e.time = 'Das Ende liegt vor dem Beginn.';
-    if (ev.recurrence?.freq === 'weekly' && !ev.recurrence.byWeekday?.length) e.time = 'Bitte mindestens einen Wochentag wählen.';
+    const recErr = recurrenceError(ev.recurrence);
+    if (recErr) e.time = recErr;
     setErrors(e);
     if (Object.keys(e).length) return;
     await saveEvent({ ...ev, title: ev.title.trim() });

@@ -14,6 +14,9 @@ import { useSettings } from '@/lib/settings';
 import { currentStreak } from '@/lib/routines';
 import { db } from '@/db/db';
 import type { DashboardData } from './useDashboardData';
+import { QuickAdd } from '@/features/quick/QuickAdd';
+import { QuickNote } from '@/features/notes/QuickNote';
+import { splitNote } from '@/features/notes/notes';
 
 function W({ title, icon, color, to, children, action }: { title: string; icon: string; color: string; to?: string; children: ReactNode; action?: ReactNode }) {
   return (
@@ -40,11 +43,36 @@ export const QUICK: Record<QuickAction, { label: string; icon: string; color: st
 };
 
 export function Widget({ id, d }: { id: WidgetId; d: DashboardData }) {
-  const { openTask, openGoal, openEvent, openRoutine } = useEditors();
+  const { openTask, openGoal, openEvent, openRoutine, openNote } = useEditors();
   const nav = useNavigate();
   const settings = useSettings();
   const t = today();
   switch (id) {
+    case 'capture':
+      return <QuickAdd />;
+    case 'notes': {
+      const list = d.notes.slice(0, 3);
+      return (
+        <W title="Notizen" icon="StickyNote" color="ios-yellow" to="/planung/notizen">
+          <QuickNote bare className="pt-0" />
+          {list.length > 0 && (
+            <ul className="border-t border-sep/20 pb-2 dark:border-sep/40">
+              {list.map((n) => {
+                const { title, body } = splitNote(n);
+                return (
+                  <li key={n.id}>
+                    <button className="row-tap block w-full px-4 py-2 text-left" onClick={() => openNote({ id: n.id })}>
+                      <span className="flex items-center gap-1 truncate text-[15px] font-medium">{n.pinned && <Icon name="Pin" size={12} className="shrink-0 text-ios-yellow" />}<span className="truncate">{title}</span></span>
+                      <span className="block truncate text-[13px] text-label3">{timeAgo(n.updatedAt)}{body ? ` · ${body}` : ''}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </W>
+      );
+    }
     case 'progress': {
       const total = d.todayTasks.length + d.routinesToday.length;
       const done = d.doneToday + d.routinesDone;

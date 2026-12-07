@@ -10,4 +10,5 @@ export const PLANNING_SUB = [
   { to: '/planung/aufgaben', label: 'Aufgaben', icon: 'ListChecks' },
   { to: '/planung/kalender', label: 'Kalender', icon: 'Calendar' },
   { to: '/planung/routinen', label: 'Routinen', icon: 'Repeat' },
+  { to: '/planung/notizen', label: 'Notizen', icon: 'StickyNote' },
 ] as const;

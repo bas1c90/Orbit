@@ -10,6 +10,7 @@ import { deleteTask, newTask, saveTask } from '@/db/repo';
 import { TASK_CATEGORY, TASK_STATUS } from '@/lib/meta';
 import { uid } from '@/lib/id';
 import type { Task, TaskCategory, TaskStatus, Priority } from '@/types';
+import { recurrenceError } from '@/lib/recurrence';
 import { RecurrenceFields, REMINDER_OPTIONS, prioOptions } from './shared';
 
 export function TaskEditor({ initial, onClose }: { initial: Partial<Task>; onClose: () => void }) {
@@ -37,7 +38,8 @@ export function TaskEditor({ initial, onClose }: { initial: Partial<Task>; onClo
     if (task.dueTime && !task.dueDate) e.due = 'Für eine Uhrzeit wird ein Fälligkeitsdatum benötigt.';
     if (task.recurrence && !task.dueDate) e.due = 'Wiederkehrende Aufgaben benötigen ein Fälligkeitsdatum.';
     if (task.reminder && !task.dueDate) e.due = 'Erinnerungen benötigen ein Fälligkeitsdatum.';
-    if (task.recurrence?.freq === 'weekly' && !task.recurrence.byWeekday?.length) e.due = 'Bitte mindestens einen Wochentag wählen.';
+    const recErr = recurrenceError(task.recurrence);
+    if (recErr) e.due = recErr;
     setErrors(e);
     if (Object.keys(e).length) return;
     await saveTask({ ...task, title: task.title.trim(), checklist: task.checklist.filter((c) => c.title.trim()) });

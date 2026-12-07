@@ -2,7 +2,7 @@ import { db } from './db';
 import { nowISO, uid } from '@/lib/id';
 import { today } from '@/lib/date';
 import { nextOccurrence } from '@/lib/recurrence';
-import type { ActivityLog, CalendarEvent, Goal, ID, Milestone, Routine, Task } from '@/types';
+import type { ActivityLog, CalendarEvent, Goal, ID, Milestone, Note, Routine, Task } from '@/types';
 
 /**
  * Repository-Schicht: Alle Schreibzugriffe laufen hier durch. Später kann diese Schicht
@@ -199,4 +199,16 @@ export async function toggleRoutine(r: Routine, date = today()) {
 }
 export async function deleteRoutine(id: ID) {
   await db.routines.delete(id);
+}
+
+// ---------- Notizen ----------
+export function newNote(partial: Partial<Note> = {}): Note {
+  const t = nowISO();
+  return { id: uid(), createdAt: t, updatedAt: t, text: '', pinned: false, ...partial };
+}
+export async function saveNote(n: Note) {
+  await db.notes.put({ ...n, updatedAt: nowISO() });
+}
+export async function deleteNote(id: ID) {
+  await db.notes.delete(id);
 }
