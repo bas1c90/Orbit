@@ -64,7 +64,7 @@ export function RoutinesView() {
       <div className="mb-4 flex items-center gap-2">
         <Segmented className="flex-1 md:max-w-sm" value={tab} onChange={setTab}
           options={[{ value: 'today', label: 'Heute' }, { value: 'all', label: 'Alle' }, { value: 'archive', label: 'Archiv' }]} />
-        <Button size="sm" className="h-9" icon="Plus" onClick={() => openRoutine()}>Neu</Button>
+        <Button size="sm" className="hidden h-9 md:inline-flex" icon="Plus" onClick={() => openRoutine()}>Neu</Button>
       </div>
       {tab === 'today' && todays.length > 0 && (
         <div className="card mb-4 flex items-center gap-4 p-4">

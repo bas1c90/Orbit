@@ -98,7 +98,7 @@ function Appearance() {
         </div>
       </List>
       <List header="Akzentfarbe">
-        <div className="flex flex-wrap justify-between gap-2 p-4">
+        <div className="grid grid-cols-8 place-items-center gap-1 p-4">
           {ACCENTS.map((a) => (
             <button key={a.id} aria-label={a.label} aria-pressed={s.accent === a.id} onClick={() => setSettings({ accent: a.id })}
               className={clsx('grid h-9 w-9 place-items-center rounded-full text-white', a.cls)}>{s.accent === a.id && <Icon name="Check" size={18} strokeWidth={3} />}</button>

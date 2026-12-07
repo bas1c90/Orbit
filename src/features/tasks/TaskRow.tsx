@@ -3,12 +3,14 @@ import { Checkbox } from '@/components/ui/primitives';
 import { Icon } from '@/components/ui/Icon';
 import { useEditors } from '@/features/editors/EditorContext';
 import { useFeedback } from '@/components/ui/feedback';
-import { saveTask, toggleTask } from '@/db/repo';
+import { deleteTask, saveTask, toggleTask } from '@/db/repo';
+import { SwipeRow } from '@/components/ui/SwipeRow';
+import { addDaysISO, today } from '@/lib/date';
 import { PRIORITY, TASK_CATEGORY, tone } from '@/lib/meta';
 import { relativeDue } from '@/lib/date';
 import type { Goal, Task } from '@/types';
 
-export function TaskRow({ task, goal, compact, showCategory = true }: { task: Task; goal?: Goal; compact?: boolean; showCategory?: boolean }) {
+export function TaskRow({ task, goal, compact, showCategory = true, swipe = true }: { task: Task; goal?: Goal; compact?: boolean; showCategory?: boolean; swipe?: boolean }) {
   const { openTask } = useEditors();
   const { toast } = useFeedback();
   const done = task.status === 'done';
@@ -24,7 +26,16 @@ export function TaskRow({ task, goal, compact, showCategory = true }: { task: Ta
     });
   };
 
-  return (
+  const tomorrow = addDaysISO(today(), 1);
+  const postpone = async () => {
+    await saveTask({ ...task, scheduledDate: tomorrow, dueDate: task.dueDate && task.dueDate < tomorrow ? tomorrow : task.dueDate });
+    toast('Auf morgen verschoben', { icon: 'CalendarArrowUp', action: { label: 'Rückgängig', onClick: () => saveTask(task) } });
+  };
+  const remove = async () => {
+    await deleteTask(task.id);
+    toast('Aufgabe gelöscht', { icon: 'Trash2', action: { label: 'Rückgängig', onClick: () => saveTask(task) } });
+  };
+  const row = (
     <div className={clsx('group flex w-full items-start gap-3 px-4 transition-opacity', compact ? 'py-2' : 'py-2.5', done && 'opacity-55')}>
       <div className="pt-0.5">
         <Checkbox checked={done} onChange={onToggle} label={`${task.title} ${done ? 'als offen markieren' : 'erledigen'}`}
@@ -53,5 +64,15 @@ export function TaskRow({ task, goal, compact, showCategory = true }: { task: Ta
         </span>
       </button>
     </div>
+  );
+  if (!swipe) return row;
+  return (
+    <SwipeRow leading={{ label: done ? 'Öffnen' : 'Erledigt', icon: done ? 'RotateCcw' : 'Check', color: 'ios-green', onClick: onToggle }}
+      actions={[
+        ...(done ? [] : [{ label: 'Morgen', icon: 'CalendarArrowUp', color: 'ios-orange', onClick: postpone }]),
+        { label: 'Löschen', icon: 'Trash2', color: 'ios-red', onClick: remove },
+      ]}>
+      {row}
+    </SwipeRow>
   );
 }

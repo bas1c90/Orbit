@@ -75,11 +75,11 @@ export function GoalsPage() {
           <Segmented<Tab> className="mb-3" size="sm" value={tab} onChange={setTab}
             options={[{ value: 'active', label: 'Aktiv' }, { value: 'short', label: 'Kurzfristig' }, { value: 'long', label: 'Langfristig' }, { value: 'done', label: 'Erreicht' }, { value: 'archive', label: 'Archiv' }]} />
           <div className="mb-4 flex gap-2">
-            <select className="card h-9 flex-1 px-2 text-[15px]" value={cat} onChange={(e) => setCat(e.target.value as GoalCategory)} aria-label="Kategorie">
+            <select className="pill-select flex-1" value={cat} onChange={(e) => setCat(e.target.value as GoalCategory)} aria-label="Kategorie">
               <option value="">Alle Kategorien</option>
               {Object.entries(GOAL_CATEGORY).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}
             </select>
-            <select className="card h-9 px-2 text-[15px]" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sortierung">
+            <select className="pill-select" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sortierung">
               <option value="due">Nach Zieldatum</option><option value="priority">Nach Priorität</option><option value="progress">Nach Fortschritt</option>
             </select>
           </div>

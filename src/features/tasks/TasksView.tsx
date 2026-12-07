@@ -166,19 +166,19 @@ export function TasksView() {
         })}
       </div>
       <div className="mb-4 flex flex-wrap gap-2">
-        <label className="card flex h-9 min-w-[180px] flex-1 items-center gap-2 px-3">
+        <label className="card flex h-9 w-full items-center gap-2 px-3 md:w-auto md:min-w-[220px] md:flex-1">
           <Icon name="Search" size={16} className="text-label3" />
           <input className="input text-[16px]" placeholder="Suchen" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Aufgaben durchsuchen" />
         </label>
-        <select className="card h-9 px-2 text-[15px]" value={cat} onChange={(e) => setCat(e.target.value as TaskCategory)} aria-label="Kategorie filtern">
+        <select className="pill-select min-w-0 flex-1 md:flex-none" value={cat} onChange={(e) => setCat(e.target.value as TaskCategory)} aria-label="Kategorie filtern">
           <option value="">Alle Kategorien</option>
           {Object.entries(TASK_CATEGORY).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}
         </select>
-        <select className="card h-9 px-2 text-[15px]" value={prio} onChange={(e) => setPrio(e.target.value)} aria-label="Priorität filtern">
+        <select className="pill-select min-w-0 flex-1 md:flex-none" value={prio} onChange={(e) => setPrio(e.target.value)} aria-label="Priorität filtern">
           <option value="">Jede Priorität</option>
           {Object.entries(PRIORITY).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}
         </select>
-        <Button size="sm" className="h-9" icon="Plus" onClick={() => openTask(defaults)}>Neu</Button>
+        <Button size="sm" className="hidden h-9 md:inline-flex" icon="Plus" onClick={() => openTask(defaults)}>Neu</Button>
       </div>
       {content}
       {view !== settings.defaultTaskView && (
@@ -206,7 +206,7 @@ function Kanban({ tasks, goals, onMove }: { tasks: Task[]; goals: ReturnType<typ
             <div className="space-y-2">
               {list.map((t) => (
                 <div key={t.id} draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', t.id)} className="card relative overflow-hidden">
-                  <TaskRow task={t} goal={t.goalId ? goals.get(t.goalId) : undefined} compact />
+                  <TaskRow task={t} goal={t.goalId ? goals.get(t.goalId) : undefined} compact swipe={false} />
                   <button aria-label="Status ändern" className="absolute right-1 top-1 grid h-8 w-8 place-items-center text-label3" onClick={() => onMove(t)}><Icon name="ArrowLeftRight" size={16} /></button>
                 </div>
               ))}

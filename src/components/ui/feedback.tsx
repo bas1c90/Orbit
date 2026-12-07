@@ -20,7 +20,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
 
   const toast = useCallback<Ctx['toast']>((text, opts) => {
     const id = Date.now() + Math.random();
-    setToasts((t) => [...t.slice(-2), { id, text, ...opts }]);
+    setToasts([{ id, text, ...opts }]);
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), opts?.action ? 5000 : 2600);
   }, []);
   const confirm = useCallback<Ctx['confirm']>((o) => new Promise((resolve) => setDialog({ ...o, resolve })), []);
@@ -33,9 +33,9 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
       {children}
       {createPortal(
         <>
-          <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+8px)] z-[70] flex flex-col items-center gap-2 px-4" aria-live="polite">
+          <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+62px)] z-[70] flex flex-col-reverse items-center gap-2 px-4 md:bottom-6 md:pl-[244px]" aria-live="polite">
             {toasts.map((t) => (
-              <div key={t.id} className="glass pointer-events-auto flex items-center gap-2 rounded-full px-4 py-2.5 text-[15px] font-medium shadow-lg animate-slide-up">
+              <div key={t.id} className="glass pointer-events-auto flex max-w-full items-center gap-2 rounded-full px-4 py-2.5 text-[15px] font-medium shadow-[0_8px_30px_rgba(0,0,0,.25)] animate-slide-up">
                 {t.icon && <Icon name={t.icon} size={18} className="text-accent" />}
                 <span>{t.text}</span>
                 {t.action && <button className="ml-2 font-semibold text-accent" onClick={() => { t.action!.onClick(); setToasts((x) => x.filter((y) => y.id !== t.id)); }}>{t.action.label}</button>}

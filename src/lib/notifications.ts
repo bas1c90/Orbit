@@ -92,8 +92,10 @@ export async function syncNotifications(): Promise<NotificationItem[]> {
   });
   await db.transaction('rw', db.notifications, async () => {
     const stale = existing.filter((n) => !ids.has(n.id) && (!n.read || Date.now() - new Date(n.at).getTime() > 14 * 86400000)).map((n) => n.id);
-    await db.notifications.bulkDelete(stale);
-    await db.notifications.bulkPut(merged);
+    if (stale.length) await db.notifications.bulkDelete(stale);
+    // Nur Geändertes schreiben – vermeidet unnötige Re-Renders der Live-Abfragen
+    const changed = merged.filter((m) => { const p = byId.get(m.id); return !p || p.title !== m.title || p.body !== m.body || p.link !== m.link; });
+    if (changed.length) await db.notifications.bulkPut(changed);
   });
 
   // Browser-Benachrichtigungen für neue Einträge (nur solange die App geöffnet ist)
