@@ -160,6 +160,8 @@ export interface NewsArticle {
   clusterId?: string; // gleiches Ereignis / Duplikate
   imageUrl?: string;
   origin: 'feed' | 'api' | 'manual';
+  /** Im Lesemodus geladener Fließtext (lokal zwischengespeichert) */
+  content?: { type: 'p' | 'h' | 'li' | 'quote'; text: string }[];
 }
 
 export interface NewsSource extends BaseEntity {

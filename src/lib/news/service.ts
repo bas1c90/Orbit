@@ -63,18 +63,22 @@ async function fetchText(url: string, timeoutMs = 15000): Promise<string> {
   }
 }
 
-export async function fetchSource(source: NewsSource): Promise<{ added: number; total: number }> {
-  let body: string;
+/** Direkt abrufen; scheitert das an CORS/Zeit, über den eigenen Proxy. */
+export async function fetchWithFallback(url: string, timeoutMs = 15000): Promise<string> {
   try {
-    body = await fetchText(source.url);
+    return await fetchText(url, timeoutMs);
   } catch (e) {
-    const p = proxied(source.url);
+    const p = proxied(url);
     if (!p || (e as FeedError).kind === 'sandbox' || (e as FeedError).kind === 'http') throw e;
-    try { body = await fetchText(p); } catch (e2) {
+    try { return await fetchText(p, timeoutMs); } catch (e2) {
       const k = (e2 as FeedError).kind;
       throw k === 'sandbox' || k === 'timeout' ? e2 : new FeedError('proxy', `${FEED_ERROR_TEXT.proxy}: ${(e2 as Error).message}`);
     }
   }
+}
+
+export async function fetchSource(source: NewsSource): Promise<{ added: number; total: number }> {
+  const body = await fetchWithFallback(source.url);
   let items;
   try { items = parseFeed(body, source); } catch { throw new FeedError('parse', FEED_ERROR_TEXT.parse); }
   const interests = getSettings().interests;

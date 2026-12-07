@@ -56,15 +56,37 @@ export function SourcesSheet({ open, onClose }: { open: boolean; onClose: () => 
   return (
     <Sheet open={open} onClose={onClose} title="Nachrichtenquellen" size="lg" right={<Button size="sm" variant="plain" onClick={onClose}>Fertig</Button>}>
       <AccessNotice sources={sources} onNavigate={onClose} />
-      <div className="mb-5 rounded-card bg-accent/10 p-3.5 text-[14px] leading-snug">
-        <p className="mb-1 flex items-center gap-1.5 font-semibold text-accent"><Icon name="ShieldCheck" size={16} />Transparenz</p>
-        Nachrichten stammen ausschließlich aus den hier eingetragenen Quellen. Es werden keine Inhalte erfunden oder simuliert. Beim Abruf werden nur die Feed-URLs
-        {newsProxy ? ' über deinen Proxy' : ''} angefragt – keine persönlichen Daten.
-        {!newsProxy && <> Viele Feeds blockieren direkte Browser-Abrufe (CORS). Dafür kannst du in den <Link to="/einstellungen/news" className="text-accent underline" onClick={onClose}>Einstellungen</Link> einen eigenen Proxy- oder Server-Endpunkt hinterlegen.</>}
-      </div>
+      {(() => {
+        const enabledIds = interests.filter((i) => i.enabled).map((i) => i.id);
+        const open = SOURCE_SUGGESTIONS.filter((x) => !sources.some((y) => y.url === x.url))
+          .map((x) => ({ x, match: x.topicIds.filter((t) => enabledIds.includes(t)).length }))
+          .sort((p, q) => q.match - p.match || (p.x.lang === 'de' ? -1 : 1) - (q.x.lang === 'de' ? -1 : 1));
+        const recommended = open.filter((o) => o.match > 0);
+        const addAll = async () => {
+          for (const { x } of recommended) { const src = await addSource({ name: x.name, url: x.url, type: 'rss', topicIds: x.topicIds }); testSource(src).catch(() => undefined); }
+          toast(`${recommended.length} Quellen hinzugefügt`, { icon: 'CheckCircle2' });
+        };
+        if (!open.length) return null;
+        return (
+          <List header="Vorschläge" footer={`Öffentliche Feeds bekannter Medien, passend zu deinen Interessen zuerst. ${SOURCE_SUGGESTIONS.length - open.length ? `${SOURCE_SUGGESTIONS.length - open.length} bereits hinzugefügt.` : ''}`}>
+            {recommended.length > 1 && (
+              <div className="px-4 py-2.5"><Button block variant="tinted" icon="Plus" onClick={addAll}>Alle {recommended.length} passenden hinzufügen</Button></div>
+            )}
+            {open.map(({ x, match }) => (
+              <div key={x.url} className="flex items-center gap-3 px-4 py-2">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[16px]">{x.name} <span className="text-[12px] uppercase text-label3">{x.lang}</span></p>
+                  <p className={clsx('truncate text-[12px]', match ? 'text-accent' : 'text-label3')}>{x.topicIds.map((t) => interests.find((i) => i.id === t)?.label || t).join(', ')}</p>
+                </div>
+                <Button size="sm" variant="tinted" onClick={async () => { const src = await addSource({ name: x.name, url: x.url, type: 'rss', topicIds: x.topicIds }); test(src.id); }}>Hinzufügen</Button>
+              </div>
+            ))}
+          </List>
+        );
+      })()}
 
       <List header={`Deine Quellen (${sources.length})`}>
-        {sources.length === 0 && <p className="px-4 py-3 text-[15px] text-label3">Noch keine Quellen. Wähle unten Vorschläge oder füge einen eigenen Feed hinzu.</p>}
+        {sources.length === 0 && <p className="px-4 py-3 text-[15px] text-label3">Noch keine Quellen. Wähle oben Vorschläge oder füge unten einen eigenen Feed hinzu.</p>}
         {sources.map((s) => (
           <div key={s.id} className="px-4 py-2.5">
             <div className="flex items-center gap-3">
@@ -90,6 +112,13 @@ export function SourcesSheet({ open, onClose }: { open: boolean; onClose: () => 
         ))}
       </List>
 
+      <div className="mb-5 rounded-card bg-accent/10 p-3.5 text-[14px] leading-snug">
+        <p className="mb-1 flex items-center gap-1.5 font-semibold text-accent"><Icon name="ShieldCheck" size={16} />Transparenz</p>
+        Nachrichten stammen ausschließlich aus den hier eingetragenen Quellen. Es werden keine Inhalte erfunden oder simuliert. Beim Abruf werden nur die Feed-URLs
+        {newsProxy ? ' über deinen Proxy' : ''} angefragt – keine persönlichen Daten.
+        {!newsProxy && <> Viele Feeds blockieren direkte Browser-Abrufe (CORS). Dafür kannst du in den <Link to="/einstellungen/news" className="text-accent underline" onClick={onClose}>Einstellungen</Link> einen eigenen Proxy- oder Server-Endpunkt hinterlegen.</>}
+      </div>
+
       <List header="Eigene Quelle hinzufügen" footer={err ? <span className="text-ios-red">{err}</span> : 'RSS/Atom-Feed oder JSON (JSON Feed bzw. eigene API mit items/articles).'}>
         <TextField label="Feed-URL" value={url} onChange={setUrl} placeholder="https://example.com/feed.xml" type="url" inputMode="url" />
         <TextField label="Name" value={name} onChange={setName} placeholder="Name (optional)" />
@@ -102,23 +131,6 @@ export function SourcesSheet({ open, onClose }: { open: boolean; onClose: () => 
           })}
         </div>
         <div className="px-4 py-2.5"><Button block icon="Plus" onClick={add} disabled={!url.trim()}>Hinzufügen & testen</Button></div>
-      </List>
-
-      <List header="Vorschläge" footer="Öffentliche Feeds bekannter Medien. Verfügbarkeit und Format liegen bei den Anbietern.">
-        {SOURCE_SUGGESTIONS.map((s) => {
-          const exists = sources.some((x) => x.url === s.url);
-          return (
-            <div key={s.url} className="flex items-center gap-3 px-4 py-2">
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[16px]">{s.name} <span className="text-[12px] uppercase text-label3">{s.lang}</span></p>
-                <p className="truncate text-[12px] text-label3">{s.topicIds.map((t) => interests.find((i) => i.id === t)?.label || t).join(', ')}</p>
-              </div>
-              <Button size="sm" variant={exists ? 'gray' : 'tinted'} disabled={exists} onClick={async () => { const src = await addSource({ name: s.name, url: s.url, type: 'rss', topicIds: s.topicIds }); test(src.id); }}>
-                {exists ? 'Hinzugefügt' : 'Hinzufügen'}
-              </Button>
-            </div>
-          );
-        })}
       </List>
 
       <List header="Artikel manuell speichern" footer={manualErr ? <span className="text-ios-red">{manualErr}</span> : 'Für Artikel aus Quellen ohne Feed. Wird als „manuell“ gekennzeichnet.'}>

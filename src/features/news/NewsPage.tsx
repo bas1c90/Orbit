@@ -14,11 +14,12 @@ import { useSettings } from '@/lib/settings';
 import { formatDate, isoWeek, startOfWeek, addDays, timeAgo, toISODate } from '@/lib/date';
 import type { NewsArticle } from '@/types';
 import { ArticleDetail } from './ArticleDetail';
+import { Briefing } from './Briefing';
 import { SourcesSheet } from './SourcesSheet';
 import { AccessNotice } from './AccessNotice';
 import { FEED_ERROR_TEXT } from '@/lib/news/service';
 
-type Tab = 'daily' | 'weekly' | 'all' | 'saved';
+type Tab = 'brief' | 'weekly' | 'all' | 'saved';
 
 function ArticleRow({ a, related = 0, rank, onOpen }: { a: NewsArticle; related?: number; rank?: number; onOpen: (id: string) => void }) {
   const { interests } = useSettings();
@@ -46,7 +47,7 @@ function ArticleRow({ a, related = 0, rank, onOpen }: { a: NewsArticle; related?
 
 export function NewsPage() {
   const [params, setParams] = useSearchParams();
-  const [tab, setTab] = useState<Tab>('daily');
+  const [tab, setTab] = useState<Tab>('brief');
   const [topic, setTopic] = useState('');
   const [sort, setSort] = useState<'date' | 'relevance'>('date');
   const [unreadOnly, setUnreadOnly] = useState(false);
@@ -55,7 +56,7 @@ export function NewsPage() {
   const settings = useSettings();
   const { toast } = useFeedback();
   const openId = params.get('a');
-  const open = (id: string) => setParams({ a: id });
+  const open = (id: string, read?: boolean) => setParams(read ? { a: id, lesen: '1' } : { a: id });
   const close = () => setParams({}, { replace: true });
 
   const data = useLiveQuery(async () => ({
@@ -87,8 +88,6 @@ export function NewsPage() {
   const lastFetch = data?.sources.map((s) => s.lastFetchedAt || '').sort().pop();
   const errors = data?.sources.filter((s) => s.enabled && s.lastError).length || 0;
 
-  const dayAgo = Date.now() - 36 * 3600000;
-  const daily = useMemo(() => topStories(articles.filter((a) => new Date(a.publishedAt || a.fetchedAt).getTime() >= dayAgo), 5), [articles]); // eslint-disable-line
   const ws = startOfWeek(new Date());
 
   let body: React.ReactNode;
@@ -96,15 +95,8 @@ export function NewsPage() {
   else if (data.sources.length === 0) {
     body = <EmptyState icon="Newspaper" title="Persönliches News Center" text="Wähle seriöse Quellen zu deinen Interessen. Die App bewertet, sortiert und gruppiert Meldungen – ohne erfundene Inhalte."
       action={<Button icon="Plus" onClick={() => setSourcesOpen(true)}>Quellen einrichten</Button>} />;
-  } else if (tab === 'daily') {
-    body = daily.length ? (
-      <>
-        <p className="mb-2 px-1 text-[13px] text-label3">Die 5 wichtigsten Meldungen der letzten 36 Stunden – priorisiert nach Interessen, Aktualität und Anzahl berichtender Quellen.</p>
-        <div className="card divide-y divide-sep/20 overflow-hidden dark:divide-sep/40">
-          {daily.map(({ article, related }, i) => <ArticleRow key={article.id} a={article} related={related.length} rank={i + 1} onOpen={open} />)}
-        </div>
-      </>
-    ) : <EmptyState icon="Sunrise" title="Noch kein Tagesüberblick" text="Aktualisiere deine Quellen, um die Top-Meldungen des Tages zu sehen." action={<Button icon="RefreshCw" onClick={refresh}>Jetzt aktualisieren</Button>} />;
+  } else if (tab === 'brief') {
+    body = <Briefing articles={articles} onOpen={open} onRefresh={refresh} />;
   } else if (tab === 'weekly') {
     const weekArts = articles.filter((a) => (a.publishedAt || a.fetchedAt) >= new Date(Date.now() - 7 * 86400000).toISOString());
     const section = (title: string, icon: string, ids: string[] | null, n = 4, extra?: (a: NewsArticle) => boolean) => {
@@ -184,7 +176,7 @@ export function NewsPage() {
         <>
           <AccessNotice sources={data.sources} />
           <Segmented<Tab> className="mb-3 md:max-w-md" value={tab} onChange={setTab}
-            options={[{ value: 'daily', label: 'Daily' }, { value: 'weekly', label: 'Weekly' }, { value: 'all', label: 'Alle' }, { value: 'saved', label: 'Gemerkt' }]} />
+            options={[{ value: 'brief', label: 'Überblick' }, { value: 'weekly', label: 'Woche' }, { value: 'all', label: 'Alle' }, { value: 'saved', label: 'Gemerkt' }]} />
           <div className="-mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 scrollbar-none md:mx-0 md:flex-wrap md:px-0">
             <button onClick={() => setTopic('')} className={clsx('tap h-8 shrink-0 rounded-full px-3 text-[13px] font-medium', !topic ? 'bg-label text-bg' : 'bg-card')}>Alle Themen</button>
             {enabledTopics.map((i) => (
@@ -194,7 +186,7 @@ export function NewsPage() {
         </>
       )}
       {body}
-      {openId && <ArticleDetail id={openId} onClose={close} onOpen={open} />}
+      {openId && <ArticleDetail id={openId} onClose={close} onOpen={(id) => open(id)} autoRead={params.get('lesen') === '1'} />}
       <SourcesSheet open={sourcesOpen} onClose={() => setSourcesOpen(false)} />
     </Page>
   );

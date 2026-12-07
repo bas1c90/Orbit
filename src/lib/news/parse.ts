@@ -21,7 +21,7 @@ function toISO(s: string): string | undefined {
   return isNaN(d.getTime()) ? undefined : d.toISOString();
 }
 
-export function truncate(s: string, n = 320): string {
+export function truncate(s: string, n = 900): string {
   if (s.length <= n) return s;
   const cut = s.slice(0, n);
   return cut.slice(0, Math.max(cut.lastIndexOf(' '), n - 30)) + ' …';
