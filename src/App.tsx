@@ -1,6 +1,7 @@
 import { Shortcuts } from '@/features/shared/Shortcuts';
 import { applyBranding } from '@/lib/brand';
 import { useEffect, useState, lazy, Suspense } from 'react';
+import { CapturePage } from '@/features/capture/CapturePage';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from '@/components/layout/AppShell';
 import { FeedbackProvider } from '@/components/ui/feedback';
@@ -83,6 +84,7 @@ export default function App() {
                 <Route path="planung/:section" element={<PlanningPage />} />
                 <Route path="news" element={<NewsPage />} />
                 <Route path="insights" element={<InsightsPage />} />
+                <Route path="eingabe" element={<CapturePage />} />
                 <Route path="benachrichtigungen" element={<NotificationsPage />} />
                 <Route path="einstellungen" element={<SettingsPage />} />
                 <Route path="einstellungen/:section" element={<SettingsPage />} />

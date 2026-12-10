@@ -3,7 +3,8 @@ import clsx from 'clsx';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Icon } from '@/components/ui/Icon';
-import { NAV, PLANNING_SUB } from './nav';
+import { CAPTURE_PATH, NAV, PLANNING_SUB, TABS } from './nav';
+import { useOpenCapture } from '@/features/capture/useOpenCapture';
 import { db } from '@/db/db';
 import { useSettings } from '@/lib/settings';
 import { useAppNav } from '@/lib/history';
@@ -36,6 +37,9 @@ function Sidebar() {
         </div>
       </div>
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-2">
+        <NavLink to={CAPTURE_PATH} onClick={tab(CAPTURE_PATH)} className={({ isActive }) => clsx(link(isActive), 'mb-2', !isActive && 'bg-accent/10 text-accent hover:bg-accent/20')}>
+          <Icon name="Sparkles" size={19} /><span className="flex-1">Eingabe</span><kbd className="text-[11px] font-normal opacity-70">{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Strg K'}</kbd>
+        </NavLink>
         {NAV.map((n) => (
           <div key={n.to}>
             <NavLink to={n.to} end={'end' in n} onClick={tab(n.to)} className={({ isActive }) => link(isActive && !(n.to === '/planung' && loc.pathname !== '/planung'))}>
@@ -66,15 +70,30 @@ function Sidebar() {
 
 function TabBar() {
   const tab = useTabClick();
+  const loc = useLocation();
+  const openCapture = useOpenCapture();
+  const onCapture = loc.pathname === CAPTURE_PATH;
+  const item = (n: (typeof TABS)[number]) => {
+    const extra = 'also' in n ? n.also.some((p) => loc.pathname.startsWith(p)) : false;
+    return (
+      <NavLink key={n.to} to={n.to} end={'end' in n} onClick={tab(n.to)}
+        className={({ isActive }) => clsx('flex flex-1 flex-col items-center justify-center gap-0.5 pt-1 text-[10px] font-medium transition-colors', isActive || extra ? 'text-accent' : 'text-label3')}>
+        {({ isActive }) => (<><Icon name={n.icon} size={24} strokeWidth={isActive || extra ? 2.2 : 1.8} /><span>{n.label}</span></>)}
+      </NavLink>
+    );
+  };
   return (
     <nav className="glass hairline-t fixed inset-x-0 bottom-0 z-30 pb-safe md:hidden" aria-label="Hauptnavigation">
       <div className="mx-auto flex h-[50px] max-w-lg items-stretch pl-safe pr-safe">
-        {NAV.map((n) => (
-          <NavLink key={n.to} to={n.to} end={'end' in n} onClick={tab(n.to)}
-            className={({ isActive }) => clsx('flex flex-1 flex-col items-center justify-center gap-0.5 pt-1 text-[10px] font-medium transition-colors', isActive ? 'text-accent' : 'text-label3')}>
-            {({ isActive }) => (<><Icon name={n.icon} size={24} strokeWidth={isActive ? 2.2 : 1.8} /><span>{n.label}</span></>)}
-          </NavLink>
-        ))}
+        {TABS.slice(0, 2).map(item)}
+        <div className="flex flex-1 items-center justify-center">
+          <button type="button" aria-label="Eingabe – schreiben oder sprechen" aria-current={onCapture ? 'page' : undefined}
+            onClick={() => openCapture('type')}
+            className={clsx('tap grid h-11 w-11 place-items-center rounded-full text-white shadow-md transition-colors', onCapture ? 'bg-accent ring-4 ring-accent/25' : 'bg-accent')}>
+            <Icon name="Plus" size={26} strokeWidth={2.4} />
+          </button>
+        </div>
+        {TABS.slice(2).map(item)}
       </div>
     </nav>
   );

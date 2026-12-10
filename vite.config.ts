@@ -24,7 +24,7 @@ export default defineConfig({
         launch_handler: { client_mode: 'focus-existing' },
         categories: ['productivity', 'lifestyle'],
         shortcuts: [
-          { name: 'Schnell eintragen', short_name: 'Eintragen', url: './#/?neu=schnell', icons: [{ src: 'icon-192.png', sizes: '192x192' }] },
+          { name: 'Eingabe – schreiben oder sprechen', short_name: 'Eingabe', url: './#/eingabe', icons: [{ src: 'icon-192.png', sizes: '192x192' }] },
           { name: 'Neue Aufgabe', short_name: 'Aufgabe', url: './#/planung/aufgaben?neu=aufgabe', icons: [{ src: 'icon-192.png', sizes: '192x192' }] },
           { name: 'Neuer Termin', short_name: 'Termin', url: './#/planung/kalender?neu=termin', icons: [{ src: 'icon-192.png', sizes: '192x192' }] },
           { name: 'Neue Notiz', short_name: 'Notiz', url: './#/planung/notizen?neu=notiz', icons: [{ src: 'icon-192.png', sizes: '192x192' }] },

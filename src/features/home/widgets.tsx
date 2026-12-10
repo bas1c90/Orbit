@@ -13,8 +13,9 @@ import type { QuickAction, WidgetId } from '@/lib/settings';
 import { useSettings } from '@/lib/settings';
 import { currentStreak } from '@/lib/routines';
 import { db } from '@/db/db';
+import { clusterSummary } from '@/lib/news/summarize';
 import type { DashboardData } from './useDashboardData';
-import { QuickAdd } from '@/features/quick/QuickAdd';
+import { useOpenCapture } from '@/features/capture/useOpenCapture';
 import { QuickNote } from '@/features/notes/QuickNote';
 import { splitNote } from '@/features/notes/notes';
 
@@ -28,6 +29,20 @@ function W({ title, icon, color, to, children, action }: { title: string; icon: 
         {to && <Link to={to} className="flex items-center text-[14px] text-label3" aria-label={`${title} öffnen`}>Alle<Icon name="ChevronRight" size={16} /></Link>}
       </header>
       <div className="flex-1">{children}</div>
+    </section>
+  );
+}
+/** Einstieg auf der Startseite: sieht aus wie ein Eingabefeld, öffnet die Eingabe-Seite (Tastatur oder Mikrofon). */
+function CaptureLauncher() {
+  const open = useOpenCapture();
+  return (
+    <section className="card flex items-center gap-2 p-1.5 pl-4" aria-label="Eingabe">
+      <button type="button" onClick={() => open('type')} className="flex h-11 min-w-0 flex-1 items-center gap-2.5 text-left text-[17px] text-label3">
+        <Icon name="Sparkles" size={18} className="shrink-0 text-accent" /><span className="truncate">Was steht an?</span>
+      </button>
+      <button type="button" onClick={() => open('mic')} aria-label="Sprechen" className="tap grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent text-white">
+        <Icon name="Mic" size={20} />
+      </button>
     </section>
   );
 }
@@ -49,7 +64,45 @@ export function Widget({ id, d }: { id: WidgetId; d: DashboardData }) {
   const t = today();
   switch (id) {
     case 'capture':
-      return <QuickAdd />;
+      return <CaptureLauncher />;
+    case 'agenda': {
+      const ev = d.upcoming.filter((i) => i.kind === 'event' && i.date === t);
+      const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+      const tasks = d.todayTasks.filter((x) => x.status !== 'done').slice(0, 4);
+      const openRoutines = d.routinesToday.length - d.routinesDone;
+      const nothing = !ev.length && !tasks.length;
+      const tomorrow = d.nextEvents.find((i) => i.date > t);
+      return (
+        <W title="Heute" icon="Sun" color="ios-yellow" to="/planung/kalender">
+          {ev.length > 0 && (
+            <ul className="pb-1">
+              {ev.map((i) => {
+                const live = !i.allDay && i.startMin! <= nowMin && (i.endMin ?? 0) > nowMin;
+                return (
+                  <li key={i.key}>
+                    <button className="row-tap flex w-full items-center gap-3 px-4 py-1.5 text-left" onClick={() => openEvent({ id: i.refId })}>
+                      <span className={clsx('w-12 shrink-0 text-[14px] tabular-nums', live ? 'font-semibold text-ios-red' : 'text-label2')}>{i.allDay ? 'ganzt.' : live ? 'jetzt' : fmtMin(i.startMin!)}</span>
+                      <span className={clsx('w-1 self-stretch rounded-full', tone(i.color).bg)} />
+                      <span className="min-w-0 flex-1 py-0.5">
+                        <span className="block truncate text-[15px]">{i.title}</span>
+                        {!i.allDay && <span className="block text-[12px] text-label3">{fmtMin(i.startMin!)}–{fmtMin(i.endMin!)}{i.location ? ` · ${i.location}` : ''}</span>}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {tasks.length > 0 && <div className={clsx('divide-y divide-sep/20 dark:divide-sep/40', ev.length > 0 && 'border-t border-sep/20 dark:border-sep/40')}>{tasks.map((x) => <TaskRow key={x.id} task={x} compact showCategory={false} />)}</div>}
+          {nothing && <Empty>Heute steht nichts an.{tomorrow ? <> Als Nächstes: <b className="font-medium text-label2">{tomorrow.title}</b> {formatDate(tomorrow.date).toLowerCase()}{tomorrow.allDay ? '' : ` um ${fmtMin(tomorrow.startMin!)}`}.</> : ''}</Empty>}
+          {openRoutines > 0 && (
+            <Link to="/planung/routinen" className="row-tap flex items-center gap-2 border-t border-sep/20 px-4 py-2.5 text-[14px] text-label2 dark:border-sep/40">
+              <Icon name="Repeat" size={15} className="text-ios-orange" /><span className="flex-1">{openRoutines} {openRoutines === 1 ? 'Routine' : 'Routinen'} offen</span><Icon name="ChevronRight" size={16} className="text-label3" />
+            </Link>
+          )}
+        </W>
+      );
+    }
     case 'notes': {
       const list = d.notes.slice(0, 3);
       return (
@@ -244,13 +297,14 @@ export function Widget({ id, d }: { id: WidgetId; d: DashboardData }) {
       );
     case 'news':
       return (
-        <W title="Nachrichten" icon="Newspaper" color="ios-purple" to="/news">
+        <W title="News" icon="Newspaper" color="ios-purple" to="/news">
           {d.news.length ? (
             <ul className="pb-2">
-              {d.news.map(({ article: a, related }) => (
+              {d.news.map(({ article: a, related }, n) => (
                 <li key={a.id}>
                   <button className="row-tap block w-full px-4 py-2 text-left" onClick={() => nav(`/news?a=${a.id}`)}>
-                    <span className={clsx('line-clamp-2 text-[15px] leading-snug', a.read && 'text-label3')}>{a.title}</span>
+                    <span className={clsx('line-clamp-2 leading-snug', n === 0 ? 'text-[16px] font-semibold' : 'text-[15px]', a.read && 'text-label3')}>{a.title}</span>
+                    {n === 0 && clusterSummary([a, ...related]).text && <span className="mt-0.5 line-clamp-3 block text-[14px] leading-snug text-label2">{clusterSummary([a, ...related]).text}</span>}
                     <span className="mt-0.5 block text-[12px] text-label3">{a.sourceName}{related.length ? ` +${related.length} Quellen` : ''} · {timeAgo(a.publishedAt || a.fetchedAt)}</span>
                   </button>
                 </li>

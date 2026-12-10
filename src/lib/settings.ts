@@ -6,7 +6,7 @@ export type ThemeMode = 'dark' | 'light' | 'auto';
 export type AccentColor = 'blue' | 'indigo' | 'purple' | 'pink' | 'red' | 'orange' | 'green' | 'teal';
 
 export type WidgetId =
-  | 'overview' | 'progress' | 'tasks' | 'deadlines' | 'events' | 'goals' | 'milestones' | 'routines' | 'news' | 'notifications' | 'quick' | 'capture' | 'notes';
+  | 'overview' | 'progress' | 'tasks' | 'deadlines' | 'events' | 'goals' | 'milestones' | 'routines' | 'news' | 'notifications' | 'quick' | 'capture' | 'notes' | 'agenda';
 
 export interface WidgetConfig { id: WidgetId; visible: boolean; size: 'full' | 'half' }
 
@@ -42,6 +42,7 @@ export interface Settings {
   radius: 'sharp' | 'default' | 'round';
   font: 'system' | 'rounded' | 'serif';
   widgets: WidgetConfig[];
+  homeLayout: number; // Version der Standard-Startseite (bei neuer Anordnung einmalig übernehmen)
   quickActions: QuickAction[];
   interests: Interest[];
   notifications: NotificationPrefs;
@@ -74,8 +75,12 @@ export const DEFAULT_INTERESTS: Interest[] = [
   I('automation', 'Automatisierung', ['automatisierung', 'automation', 'robot', 'roboter', 'workflow', 'agent', 'rpa', 'no-code']),
 ];
 
+/** Erhöhen, wenn die Standard-Startseite neu geordnet wird – bestehende Nutzer bekommen sie dann einmalig. */
+const HOME_LAYOUT = 2;
+
 export const ALL_WIDGETS: { id: WidgetId; label: string; description: string }[] = [
-  { id: 'capture', label: 'Schnell eintragen', description: 'Termine & Aufgaben per Text, z. B. „Mo 13:00 Meeting“' },
+  { id: 'capture', label: 'Eingabe', description: 'Schreiben oder sprechen – wird automatisch einsortiert' },
+  { id: 'agenda', label: 'Heute', description: 'Termine und Aufgaben von heute auf einen Blick' },
   { id: 'notes', label: 'Notizen', description: 'Schnelle Notizen und die neuesten Einträge' },
   { id: 'overview', label: 'Tagesübersicht', description: 'Aufgaben, Termine und Routinen heute' },
   { id: 'progress', label: 'Tagesfortschritt', description: 'Wie viel du heute geschafft hast' },
@@ -104,19 +109,21 @@ export const DEFAULT_SETTINGS: Settings = {
   font: 'system',
   widgets: [
     { id: 'capture', visible: true, size: 'full' },
-    { id: 'progress', visible: true, size: 'half' },
-    { id: 'overview', visible: true, size: 'half' },
-    { id: 'quick', visible: true, size: 'full' },
-    { id: 'tasks', visible: true, size: 'half' },
+    { id: 'agenda', visible: true, size: 'half' },
+    { id: 'news', visible: true, size: 'half' },
     { id: 'events', visible: true, size: 'half' },
     { id: 'deadlines', visible: true, size: 'half' },
     { id: 'routines', visible: true, size: 'half' },
+    { id: 'progress', visible: true, size: 'half' },
     { id: 'goals', visible: true, size: 'half' },
-    { id: 'milestones', visible: true, size: 'half' },
-    { id: 'notifications', visible: true, size: 'half' },
-    { id: 'news', visible: true, size: 'half' },
     { id: 'notes', visible: true, size: 'half' },
+    { id: 'milestones', visible: false, size: 'half' },
+    { id: 'tasks', visible: false, size: 'half' },
+    { id: 'overview', visible: false, size: 'half' },
+    { id: 'notifications', visible: false, size: 'half' },
+    { id: 'quick', visible: false, size: 'full' },
   ],
+  homeLayout: HOME_LAYOUT,
   quickActions: ['task', 'goal', 'event', 'routine'],
   interests: DEFAULT_INTERESTS,
   notifications: {
@@ -141,6 +148,7 @@ function load(): Settings {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) || '{}');
     const merged: Settings = { ...DEFAULT_SETTINGS, ...raw, notifications: { ...DEFAULT_SETTINGS.notifications, ...(raw.notifications || {}) } };
+    if ((raw.homeLayout ?? 1) < HOME_LAYOUT) { merged.widgets = DEFAULT_SETTINGS.widgets; merged.homeLayout = HOME_LAYOUT; }
     // Neue Widgets ergänzen, falls nach einem Update hinzugekommen
     const known = new Set(merged.widgets.map((w) => w.id));
     // Neue Widgets nach einem Update: wie in der Standardanordnung (z. B. „Schnell eintragen“ oben) einfügen

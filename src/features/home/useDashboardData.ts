@@ -46,7 +46,7 @@ export function useDashboardData() {
       todayTasks, deadlines, routinesToday, upcoming, nextEvents, activeGoals, milestones, doneToday, routinesDone,
       eventsToday: upcoming.filter((i) => i.date === t).length,
       notifications: notifications.sort((a, b) => b.at.localeCompare(a.at)),
-      news: topStories(articles, 3),
+      news: topStories(articles, 4),
       hasNewsSources: (await db.sources.count()) > 0,
       notes: sortNotes(await db.notes.toArray()),
     };

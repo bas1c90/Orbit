@@ -53,6 +53,11 @@ export function GoalsPage() {
 
   return (
     <Page title="Ziele" wide actions={<><HeaderButtons /><IconButton icon="Plus" label="Neues Ziel" onClick={() => openGoal({ horizon: tab === 'long' ? 'long' : 'short' })} /></>}>
+      <Link to="/insights" className="card row-tap mb-4 flex items-center gap-3 px-4 py-3 md:hidden">
+        <span className="grid h-8 w-8 place-items-center rounded-lg bg-ios-indigo text-white"><Icon name="ChartNoAxesColumn" size={18} /></span>
+        <span className="flex-1"><span className="block text-[16px] font-medium">Insights</span><span className="block text-[13px] text-label3">Fortschritt, Trends und Auswertungen</span></span>
+        <Icon name="ChevronRight" size={18} className="text-label3" />
+      </Link>
       {live.length > 0 && (
         <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
           {[

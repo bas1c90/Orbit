@@ -3,15 +3,15 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Sheet } from '@/components/ui/Sheet';
 import { useEditors } from '@/features/editors/EditorContext';
 import { useAppNav, useTrackHistory } from '@/lib/history';
-import { NAV } from '@/components/layout/nav';
+import { CAPTURE_PATH, NAV } from '@/components/layout/nav';
 
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 export const MOD = isMac ? '⌘' : 'Strg';
 
 export const SHORTCUTS: [string, string][] = [
-  [`${MOD} + K`, 'Schnell eintragen (z. B. „Mo 13:00 Meeting“)'],
+  [`${MOD} + K`, 'Eingabe öffnen – schreiben oder sprechen'],
   ['N', 'Neu: Aufgabe, Termin, Notiz … je nach Bereich'],
-  ['1 – 5', 'Home, Ziele, Planung, News, Insights'],
+  ['1 – 5', 'Home, Planung, News, Ziele, Insights'],
   ['A / K / R / O', 'Aufgaben, Kalender, Routinen, Notizen'],
   ['E', 'Einstellungen'],
   ['Esc', 'Fenster schließen'],
@@ -23,11 +23,6 @@ function typing(t: EventTarget | null) {
   return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 }
 
-function focusQuickAdd(): boolean {
-  const el = document.querySelector<HTMLInputElement>('input[aria-label="Schnell eintragen"]');
-  if (el) { el.focus(); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); return true; }
-  return false;
-}
 
 /**
  * Tastaturkürzel für Windows/Mac und Einstiegspunkte aus App-Verknüpfungen
@@ -49,7 +44,7 @@ export function Shortcuts() {
     if (q === 'aufgabe') openTask();
     else if (q === 'termin') openEvent();
     else if (q === 'notiz') openNote();
-    else if (q === 'schnell') setTimeout(focusQuickAdd, 300);
+    else if (q === 'schnell') goTab(CAPTURE_PATH);
   }, [loc.search]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -57,7 +52,8 @@ export function Shortcuts() {
       if (document.documentElement.classList.contains('sheet-open')) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        if (!focusQuickAdd()) { goTab('/'); setTimeout(focusQuickAdd, 250); }
+        if (loc.pathname === CAPTURE_PATH) document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Was steht an?"]')?.focus();
+        else goTab(CAPTURE_PATH);
         return;
       }
       if (e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
