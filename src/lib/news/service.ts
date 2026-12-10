@@ -60,10 +60,33 @@ async function fetchText(url: string, timeoutMs = 15000): Promise<string> {
       const body = await res.text().catch(() => '');
       throw new FeedError('http', `${FEED_ERROR_TEXT.http} (HTTP ${res.status})`, res.status, body.slice(0, 200));
     }
-    return await res.text();
+    return decodeBody(await res.arrayBuffer(), res.headers.get('content-type'));
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * Text mit der richtigen Zeichenkodierung lesen. Viele deutsche Feeds sind noch in ISO-8859-1/Windows-1252 –
+ * als UTF-8 gelesen werden daraus kaputte Umlaute („f�r“). Reihenfolge: HTTP-Header, XML-Deklaration bzw. HTML-meta, dann UTF-8.
+ */
+export function decodeBody(buf: ArrayBuffer, contentType: string | null): string {
+  const bytes = new Uint8Array(buf);
+  const head = new TextDecoder('latin1').decode(bytes.subarray(0, 2048));
+  const fromHeader = /charset=["']?([\w-]+)/i.exec(contentType || '')?.[1];
+  const fromDoc = /<\?xml[^>]*encoding=["']([\w-]+)["']/i.exec(head)?.[1] || /<meta[^>]+charset=["']?([\w-]+)/i.exec(head)?.[1];
+  // BOM hat Vorrang
+  if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) return new TextDecoder('utf-8').decode(bytes);
+  for (const cs of [fromHeader, fromDoc]) {
+    if (!cs) continue;
+    try {
+      const label = /^(iso-8859-1|latin-?1|us-ascii)$/i.test(cs) ? 'windows-1252' : cs;
+      // Behauptet UTF-8, enthält aber ungültige Bytes → nächste Angabe bzw. Windows-1252
+      return new TextDecoder(label, { fatal: /^utf-?8$/i.test(label) }).decode(bytes);
+    } catch { /* unbekannte Kodierung – nächste Quelle versuchen */ }
+  }
+  // Keine Angabe: UTF-8 versuchen, bei ungültigen Bytes Windows-1252
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return new TextDecoder('windows-1252').decode(bytes); }
 }
 
 /** Direkt abrufen; scheitert das an CORS/Zeit, über den eigenen Proxy. */
