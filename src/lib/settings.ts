@@ -55,7 +55,15 @@ export interface Settings {
   syncUrl: string; // eigener Sync-Server (nur bei syncUrlMode 'custom')
   newsAutoRefreshMinutes: number; // 0 = aus; nur während die App geöffnet ist
   onboarded: boolean;
+  /** Lieblingsteams (Spielplan in News › Sport). id wird beim ersten Abruf ermittelt. */
+  favoriteTeams: FavoriteTeam[];
+  /** Ligen, deren Ergebnisse angezeigt werden */
+  sportsLeagues: string[];
+  /** Anime, deren neue Folgen angezeigt werden (AniList-IDs) */
+  animeFollow: { id: number; title: string }[];
 }
+
+export interface FavoriteTeam { league: string; name: string; id?: string }
 
 const I = (id: string, label: string, keywords: string[]): Interest => ({ id, label, keywords, enabled: true, weight: 1 });
 
@@ -136,6 +144,13 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultCalendarView: 'month',
   newsProxy: '',
   newsProxyMode: 'default',
+  favoriteTeams: [
+    { league: 'nfl', name: 'Pittsburgh Steelers' }, { league: 'ncaaf', name: 'Oregon Ducks' },
+    { league: 'bl1', name: 'VfB Stuttgart' }, { league: 'bl1', name: 'Bayern Munich' },
+    { league: 'nba', name: 'Philadelphia 76ers' }, { league: 'nhl', name: 'Pittsburgh Penguins' }, { league: 'mlb', name: 'Pittsburgh Pirates' },
+  ],
+  sportsLeagues: ['nfl', 'ncaaf', 'bl1', 'cl', 'pl', 'laliga', 'seriea', 'nba', 'nhl', 'mlb'],
+  animeFollow: [],
   syncUrlMode: 'default',
   syncUrl: '',
   newsAutoRefreshMinutes: 0,
@@ -198,7 +213,7 @@ export function applyRemoteSettings(p: Partial<Settings>) {
 /** Einstellungen, die zwischen Geräten abgeglichen werden (Sync-Adresse & gerätespezifisches bleiben lokal). */
 export const SYNCED_SETTINGS: (keyof Settings)[] = [
   'name', 'theme', 'accent', 'reduceMotion', 'reduceTransparency', 'textSize', 'appName', 'appIcon', 'surface', 'radius', 'font',
-  'widgets', 'homeLayout', 'quickActions', 'interests', 'newsProxyMode', 'newsProxy', 'newsAutoRefreshMinutes', 'notifications', 'defaultPlanningView', 'defaultTaskView', 'defaultCalendarView',
+  'widgets', 'homeLayout', 'quickActions', 'interests', 'newsProxyMode', 'newsProxy', 'newsAutoRefreshMinutes', 'favoriteTeams', 'sportsLeagues', 'animeFollow', 'notifications', 'defaultPlanningView', 'defaultTaskView', 'defaultCalendarView',
 ];
 export function replaceSettings(s: Partial<Settings>) {
   state = { ...DEFAULT_SETTINGS, ...s };

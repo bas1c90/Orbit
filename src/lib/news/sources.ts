@@ -24,4 +24,21 @@ export const SOURCE_SUGGESTIONS: SourceSuggestion[] = [
   { name: 'ESPN NFL', url: 'https://www.espn.com/espn/rss/nfl/news', topicIds: ['sports'], lang: 'en' },
   { name: 'Polygon', url: 'https://www.polygon.com/rss/index.xml', topicIds: ['gaming'], lang: 'en' },
   { name: 'Anime News Network', url: 'https://www.animenewsnetwork.com/all/rss.xml', topicIds: ['anime'], lang: 'en' },
+  // Anime auf Deutsch: Releases, Synchro, Blu-ray, Kino
+  { name: 'Anime2You', url: 'https://www.anime2you.de/feed/', topicIds: ['anime'], lang: 'de' },
+  // Sport
+  { name: 'kicker – Aktuell', url: 'https://newsfeed.kicker.de/news/aktuell', topicIds: ['sports'], lang: 'de' },
+  { name: 'kicker – Bundesliga', url: 'https://newsfeed.kicker.de/news/bundesliga', topicIds: ['sports'], lang: 'de' },
+  { name: 'ESPN NBA', url: 'https://www.espn.com/espn/rss/nba/news', topicIds: ['sports'], lang: 'en' },
+  { name: 'ESPN NHL', url: 'https://www.espn.com/espn/rss/nhl/news', topicIds: ['sports'], lang: 'en' },
+  { name: 'ESPN College Football', url: 'https://www.espn.com/espn/rss/ncf/news', topicIds: ['sports'], lang: 'en' },
+  // Gaming
+  { name: 'GameStar', url: 'https://www.gamestar.de/news/rss/news.rss', topicIds: ['gaming'], lang: 'de' },
+  { name: 'IGN', url: 'https://feeds.feedburner.com/ign/all', topicIds: ['gaming'], lang: 'en' },
+  // Apple, KI, Entwicklung
+  { name: 'iphone-ticker.de', url: 'https://www.iphone-ticker.de/feed/', topicIds: ['apple'], lang: 'de' },
+  { name: 'THE DECODER (KI)', url: 'https://the-decoder.de/feed/', topicIds: ['ai'], lang: 'de' },
+  { name: 't3n', url: 'https://t3n.de/rss.xml', topicIds: ['tech', 'dev'], lang: 'de' },
+  { name: 'heise Developer', url: 'https://www.heise.de/developer/rss/news-atom.xml', topicIds: ['dev'], lang: 'de' },
+  { name: 'GitHub Blog', url: 'https://github.blog/feed/', topicIds: ['dev'], lang: 'en' },
 ];

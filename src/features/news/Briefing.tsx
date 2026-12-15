@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import clsx from 'clsx';
 import { Icon } from '@/components/ui/Icon';
 import { EmptyState, Button } from '@/components/ui/primitives';
@@ -62,7 +62,38 @@ function StoryCard({ story, rank, interests, onOpen, defaultOpen = false }: {
 }
 
 /** Kurzer Überblick: Top-Meldungen + je Thema die wichtigsten Ereignisse mit Kurzfassung aus den Quellen. */
-export function Briefing({ articles, onOpen, onRefresh }: { articles: NewsArticle[]; onOpen: (id: string, read?: boolean) => void; onRefresh: () => void }) {
+export function Briefing({ articles, onOpen, onRefresh, topic, extras }: { articles: NewsArticle[]; onOpen: (id: string, read?: boolean) => void; onRefresh: () => void; topic?: string; extras?: ReactNode }) {
+  if (topic) return <>{extras}<TopicBriefing articles={articles} topic={topic} onOpen={onOpen} /></>;
+  return <FullBriefing articles={articles} onOpen={onOpen} onRefresh={onRefresh} extras={extras} />;
+}
+
+/** Gefiltert auf ein Thema: kein allgemeiner Überblick/Top 5, nur Meldungen, deren Hauptthema passt. */
+function TopicBriefing({ articles, topic, onOpen }: { articles: NewsArticle[]; topic: string; onOpen: (id: string, read?: boolean) => void }) {
+  const { interests } = useSettings();
+  const label = interests.find((i) => i.id === topic)?.label ?? 'Thema';
+  const { main, days } = useMemo(() => {
+    for (const d of [2, 4, 7, 14]) {
+      const since = Date.now() - d * 86400000;
+      const pool = articles.filter((a) => new Date(a.publishedAt || a.fetchedAt).getTime() >= since);
+      const main = topStories(pool.filter((a) => a.topics[0] === topic), 20);
+      if (main.length >= 6 || d === 14) {
+        return { main, days: d };
+      }
+    }
+    return { main: [] as Story[], days: 14 };
+  }, [articles, topic]);
+  if (!main.length) return <EmptyState icon="SearchX" title={`Nichts zu ${label}`} text={`In den letzten ${days} Tagen kam von deinen Quellen keine Meldung zu diesem Thema. Passende Quellen kannst du über das RSS-Symbol oben hinzufügen.`} />;
+  return (
+    <div>
+      <p className="mb-2 px-1 text-[13px] text-label3">{main.length} {main.length === 1 ? 'Meldung' : 'Meldungen'} mit Hauptthema {label} · letzte {days} Tage</p>
+      <div className="card mb-6 divide-y divide-sep/20 overflow-hidden dark:divide-sep/40">
+        {main.map((s) => <StoryCard key={s.article.id} story={s} interests={interests} onOpen={onOpen} />)}
+      </div>
+    </div>
+  );
+}
+
+function FullBriefing({ articles, onOpen, onRefresh, extras }: { articles: NewsArticle[]; onOpen: (id: string, read?: boolean) => void; onRefresh: () => void; extras?: ReactNode }) {
   const { interests, name } = useSettings();
   const enabled = interests.filter((i) => i.enabled);
   const { stories, hours } = useMemo(() => {
@@ -108,6 +139,7 @@ export function Briefing({ articles, onOpen, onRefresh }: { articles: NewsArticl
         </ul>
       </div>
 
+      {extras}
       <h2 className="mb-1.5 flex items-center gap-1.5 px-1 text-[15px] font-semibold"><Icon name="Star" size={16} className="text-accent" />Top 5</h2>
       <div className="card mb-6 divide-y divide-sep/20 overflow-hidden dark:divide-sep/40">
         {top.map((s, i) => <div key={s.article.id} id={`story-${s.article.id}`} className="scroll-mt-28"><StoryCard story={s} rank={i + 1} interests={interests} onOpen={onOpen} /></div>)}

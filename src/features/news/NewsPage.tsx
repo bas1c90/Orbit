@@ -15,6 +15,10 @@ import { formatDate, isoWeek, startOfWeek, addDays, timeAgo, toISODate } from '@
 import type { NewsArticle } from '@/types';
 import { ArticleDetail } from './ArticleDetail';
 import { Briefing } from './Briefing';
+import { FavoriteTeams, LeagueResults, SportsSheet } from './extras/SportsPanel';
+import { AnimeEpisodes, AnimeSeason, AnimeSheet } from './extras/AnimePanel';
+import { FreeGames } from './extras/FreeGamesPanel';
+import { refreshRemote } from '@/lib/remote';
 import { SourcesSheet } from './SourcesSheet';
 import { AccessNotice } from './AccessNotice';
 import { FEED_ERROR_TEXT } from '@/lib/news/service';
@@ -58,6 +62,7 @@ export function NewsPage() {
   const openId = params.get('a');
   const open = (id: string, read?: boolean) => setParams(read ? { a: id, lesen: '1' } : { a: id });
   const close = () => setParams({}, { replace: true });
+  const [sheet, setSheet] = useState<'sports' | 'anime' | null>(null);
 
   const data = useLiveQuery(async () => ({
     articles: await db.articles.toArray(),
@@ -66,6 +71,7 @@ export function NewsPage() {
 
   const refresh = async () => {
     if (!data?.sources.filter((s) => s.enabled).length) { setSourcesOpen(true); return; }
+    refreshRemote();
     setLoading({ done: 0, total: data.sources.length });
     try {
       const res = await refreshAll((done, total) => setLoading({ done, total }));
@@ -96,7 +102,13 @@ export function NewsPage() {
     body = <EmptyState icon="Newspaper" title="Persönliches News Center" text="Wähle seriöse Quellen zu deinen Interessen. Die App bewertet, sortiert und gruppiert Meldungen – ohne erfundene Inhalte."
       action={<Button icon="Plus" onClick={() => setSourcesOpen(true)}>Quellen einrichten</Button>} />;
   } else if (tab === 'brief') {
-    body = <Briefing articles={articles} onOpen={open} onRefresh={refresh} />;
+    const on = (id: string) => enabledTopics.some((i) => i.id === id);
+    const extras = topic === 'sports' ? <><FavoriteTeams onManage={() => setSheet('sports')} /><LeagueResults onManage={() => setSheet('sports')} /></>
+      : topic === 'anime' ? <><AnimeEpisodes onManage={() => setSheet('anime')} /><AnimeSeason /></>
+      : topic === 'gaming' ? <FreeGames />
+      : !topic ? <>{on('sports') && <FavoriteTeams compact onManage={() => setSheet('sports')} />}{on('anime') && <AnimeEpisodes compact onManage={() => setSheet('anime')} />}{on('gaming') && <FreeGames compact />}</>
+      : null;
+    body = <Briefing articles={articles} onOpen={open} onRefresh={refresh} topic={topic || undefined} extras={extras} />;
   } else if (tab === 'weekly') {
     const weekArts = articles.filter((a) => (a.publishedAt || a.fetchedAt) >= new Date(Date.now() - 7 * 86400000).toISOString());
     const section = (title: string, icon: string, ids: string[] | null, n = 4, extra?: (a: NewsArticle) => boolean) => {
@@ -188,6 +200,8 @@ export function NewsPage() {
       {body}
       {openId && <ArticleDetail id={openId} onClose={close} onOpen={(id) => open(id)} autoRead={params.get('lesen') === '1'} />}
       <SourcesSheet open={sourcesOpen} onClose={() => setSourcesOpen(false)} />
+      <SportsSheet open={sheet === 'sports'} onClose={() => setSheet(null)} />
+      <AnimeSheet open={sheet === 'anime'} onClose={() => setSheet(null)} />
     </Page>
   );
 }
