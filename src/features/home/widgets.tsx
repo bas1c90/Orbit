@@ -15,7 +15,7 @@ import { clusterSummary } from '@/lib/news/summarize';
 import type { DashboardData } from './useDashboardData';
 import { UpdateNotice } from '@/features/shared/AppActions';
 import { progress } from '@/lib/checklists';
-import { WeekAhead, type WeekStyle } from './WeekAhead';
+import { WeekAhead } from './WeekAhead';
 import { useOpenCapture } from '@/features/capture/useOpenCapture';
 import { QuickNote } from '@/features/notes/QuickNote';
 import { splitNote } from '@/features/notes/notes';
@@ -118,7 +118,7 @@ export function Widget({ id, d }: { id: WidgetId; d: DashboardData }) {
           )}
           {tasks.length > 0 && <div className={clsx('divide-y divide-sep/20 dark:divide-sep/40', ev.length > 0 && 'border-t border-sep/20 dark:border-sep/40')}>{tasks.map((x) => <TaskRow key={x.id} task={x} compact showCategory={false} />)}</div>}
           {nothing && <Empty>Heute steht nichts an.{days ? '' : tomorrow ? <> Auch in den nächsten 7 Tagen nicht. Als Nächstes: <b className="font-medium text-label2">{tomorrow.title}</b> {formatDate(tomorrow.date).toLowerCase()}{tomorrow.allDay ? '' : ` um ${fmtMin(tomorrow.startMin!)}`}.</> : ' Auch in den nächsten 7 Tagen nicht.'}</Empty>}
-          <WeekAhead t={t} events={weekEv} tasks={weekTasks} onEvent={(id) => openEvent({ id })} style={(localStorage.getItem('pcc.weekStyle') as WeekStyle) || 'grouped'} />
+          <WeekAhead t={t} events={weekEv} tasks={weekTasks} onEvent={(id) => openEvent({ id })} />
         </W>
       );
     }
