@@ -78,6 +78,9 @@ export function parseChecklist(input: string): { name: string; items: string[] }
 }
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+// Zeiträume („Montag bis Freitag“, „vom 20. bis 23.“) sind keine Fristen
+const RANGE = /(?:\b(?:vom|von)\b.*\bbis\b|\b(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|mo|di|mi|do|fr|sa|so)\.?\s+bis\b|\d{1,2}\.\s*bis\b)/i;
+
 let seq = 0;
 export function interpret(segment: string, now = new Date()): CaptureItem {
   const list = parseChecklist(segment);
@@ -100,12 +103,14 @@ export function interpret(segment: string, now = new Date()): CaptureItem {
   const firstPerson = /^(?:dass\s+)?(?:ich|wir)\s+/i.test(title);
   title = title.replace(/^(?:dass\s+)?(?:ich|wir)\s+(?:noch\s+)?/i, '');
   if (firstPerson) title = title.replace(/(\S+?)e$/i, (m, stem) => (stem.length >= 3 ? `${stem}en` : m));
-  if (parsed.date) title = title.replace(/\s+(?:bis|am|zum|spätestens)(?=\s+\S+$)/i, '');
+  if (parsed.date) title = title.replace(/\s+(?:bis|am|zum|spätestens)(?=\s+\S+$)/i, '').replace(/^(?:bis|spätestens)(?:\s+(?:zum|am))?\s+/i, '').replace(/\s+(?:bis|spätestens)$/i, '');
   title = title.replace(/^(?:ein|eine|einen|einem|der|die|das|den)\s+/i, '').replace(/\s+/g, ' ').trim();
   title = title.charAt(0).toUpperCase() + title.slice(1);
 
   let kind: CaptureKind;
   if (forced) kind = forced;
+  // „bis Freitag“ / „spätestens morgen“ ohne Uhrzeit = Frist → Aufgabe
+  else if (parsed.date && !parsed.start && /\b(?:bis|spätestens|fällig)\b/i.test(text) && !RANGE.test(text)) kind = 'task';
   else if (parsed.start || (parsed.date && parsed.kind === 'event')) kind = 'event';
   else if (text.length > 140 || /^(idee|gedanke)\b/i.test(text)) kind = 'note';
   else kind = 'task';

@@ -6,7 +6,7 @@ import { ProgressBar } from '@/components/ui/primitives';
 import { TaskRow } from '@/features/tasks/TaskRow';
 import { useEditors } from '@/features/editors/EditorContext';
 import { fmtMin } from '@/features/calendar/items';
-import { formatDate, relativeDue, timeAgo, today, daysBetween } from '@/lib/date';
+import { formatDate, relativeDue, timeAgo, today, daysBetween, addDaysISO, parseDate } from '@/lib/date';
 import { GOAL_CATEGORY, tone } from '@/lib/meta';
 import type { QuickAction, WidgetId } from '@/lib/settings';
 import { useSettings } from '@/lib/settings';
@@ -69,7 +69,27 @@ export function Widget({ id, d }: { id: WidgetId; d: DashboardData }) {
       const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
       const tasks = d.todayTasks.filter((x) => x.status !== 'done').slice(0, 4);
       const nothing = !ev.length && !tasks.length && !d.checklistsNow.length;
-      const tomorrow = d.nextEvents.find((i) => i.date > t);
+      // Die nächsten 7 Tage, nach Tagen gruppiert: Termine und fällige Aufgaben
+      const end = addDaysISO(t, 7);
+      const weekEv = d.upcoming.filter((i) => i.kind === 'event' && i.date > t && i.date <= end);
+      const weekTasks = d.deadlines.filter((x) => x.dueDate! > t && x.dueDate! <= end);
+      const days: { date: string; ev: typeof weekEv; tasks: typeof weekTasks }[] = [];
+      let shown = 0;
+      const MAX = 10;
+      for (let k = 1; k <= 7; k++) {
+        const day = addDaysISO(t, k);
+        const e = weekEv.filter((i) => i.date === day).sort((a, b) => Number(b.allDay) - Number(a.allDay) || (a.startMin ?? 0) - (b.startMin ?? 0));
+        const ts = weekTasks.filter((x) => x.dueDate === day);
+        if (!e.length && !ts.length) continue;
+        const room = MAX - shown;
+        if (room <= 0) break;
+        const e2 = e.slice(0, room), t2 = ts.slice(0, Math.max(0, room - e2.length));
+        shown += e2.length + t2.length;
+        days.push({ date: day, ev: e2, tasks: t2 });
+      }
+      const hidden = weekEv.length + weekTasks.length - shown;
+      const dayLabel = (s: string) => daysBetween(t, s) === 1 ? 'Morgen' : parseDate(s).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' });
+      const tomorrow = d.nextEvents.find((i) => i.date > end);
       return (
         <W title="Heute" icon="Sun" color="ios-yellow" to="/planung/kalender">
           {d.checklistsNow.length > 0 && (
@@ -111,7 +131,33 @@ export function Widget({ id, d }: { id: WidgetId; d: DashboardData }) {
             </ul>
           )}
           {tasks.length > 0 && <div className={clsx('divide-y divide-sep/20 dark:divide-sep/40', ev.length > 0 && 'border-t border-sep/20 dark:border-sep/40')}>{tasks.map((x) => <TaskRow key={x.id} task={x} compact showCategory={false} />)}</div>}
-          {nothing && <Empty>Heute steht nichts an.{tomorrow ? <> Als Nächstes: <b className="font-medium text-label2">{tomorrow.title}</b> {formatDate(tomorrow.date).toLowerCase()}{tomorrow.allDay ? '' : ` um ${fmtMin(tomorrow.startMin!)}`}.</> : ''}</Empty>}
+          {nothing && <Empty>Heute steht nichts an.{days.length ? '' : tomorrow ? <> Auch in den nächsten 7 Tagen nicht. Als Nächstes: <b className="font-medium text-label2">{tomorrow.title}</b> {formatDate(tomorrow.date).toLowerCase()}{tomorrow.allDay ? '' : ` um ${fmtMin(tomorrow.startMin!)}`}.</> : ' Auch in den nächsten 7 Tagen nicht.'}</Empty>}
+          {days.length > 0 && (
+            <div className="border-t border-sep/20 pb-1.5 dark:border-sep/40">
+              <p className="px-4 pb-0.5 pt-2.5 text-[12px] font-semibold uppercase tracking-wide text-label3">Nächste 7 Tage</p>
+              {days.map((g) => (
+                <section key={g.date} aria-label={dayLabel(g.date)}>
+                  <h4 className="px-4 pb-0.5 pt-2 text-[13px] font-semibold text-label2">{dayLabel(g.date)}</h4>
+                  <ul>
+                    {g.ev.map((i) => (
+                      <li key={i.key}>
+                        <button className="row-tap flex w-full items-center gap-3 px-4 py-1 text-left" onClick={() => openEvent({ id: i.refId })}>
+                          <span className="w-12 shrink-0 text-[14px] tabular-nums text-label2">{i.allDay ? 'ganzt.' : fmtMin(i.startMin!)}</span>
+                          <span className={clsx('w-1 self-stretch rounded-full', tone(i.color).bg)} />
+                          <span className="min-w-0 flex-1 py-0.5">
+                            <span className="block truncate text-[15px]">{i.title}</span>
+                            {i.location && <span className="block truncate text-[12px] text-label3">{i.location}</span>}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  {g.tasks.length > 0 && <div className="divide-y divide-sep/20 dark:divide-sep/40">{g.tasks.map((x) => <TaskRow key={x.id} task={x} compact showCategory={false} />)}</div>}
+                </section>
+              ))}
+              {hidden > 0 && <Link to="/planung/kalender" className="block px-4 pb-1 pt-1.5 text-[14px] text-accent">+{hidden} weitere im Kalender</Link>}
+            </div>
+          )}
         </W>
       );
     }
