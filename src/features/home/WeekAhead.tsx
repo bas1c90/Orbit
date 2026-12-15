@@ -8,7 +8,7 @@ import { addDaysISO, daysBetween, parseDate } from '@/lib/date';
 import { tone } from '@/lib/meta';
 import type { Task } from '@/types';
 
-export type WeekStyle = 'grouped' | 'lines' | 'perday' | 'strip' | 'next';
+export type WeekStyle = 'grouped' | 'lines' | 'perday' | 'strip' | 'next' | 'strip-lines' | 'strip-days' | 'strip-grid' | 'strip-next';
 
 interface Entry { key: string; date: string; sort: number; time: string; title: string; sub?: string; color: string; task?: Task; refId?: string }
 
@@ -25,7 +25,7 @@ export function WeekAhead({ t, events, tasks, onEvent, style }: { t: string; eve
     }),
   ].sort((a, b) => a.date.localeCompare(b.date) || a.sort - b.sort);
   const dates = Array.from({ length: 7 }, (_, k) => addDaysISO(t, k + 1));
-  const [sel, setSel] = useState(() => dates.find((d) => entries.some((e) => e.date === d)) || dates[0]);
+  const [sel, setSel] = useState(() => style.length > 5 && style.startsWith('strip') ? '' : dates.find((d) => entries.some((e) => e.date === d)) || dates[0]);
   if (!entries.length) return null;
 
   const head = (label = 'Nächste 7 Tage') => <p className="px-4 pb-0.5 pt-2.5 text-[12px] font-semibold uppercase tracking-wide text-label3">{label}</p>;
@@ -83,24 +83,69 @@ export function WeekAhead({ t, events, tasks, onEvent, style }: { t: string; eve
     );
   }
 
-  if (style === 'strip') {
-    const es = entries.filter((e) => e.date === sel);
+  if (style.startsWith('strip')) {
+    const variant = style.slice(6); // '' | lines | days | grid | next
+    const picked = variant ? (sel === '' ? null : sel) : sel;
+    const es = picked ? entries.filter((e) => e.date === picked) : [];
+    const toggle = (d: string) => setSel(variant && sel === d ? '' : d);
+    const label = (d: string) => parseDate(d).toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '');
+    const shortTitle = (x: string) => x.length > 9 ? `${x.slice(0, 8)}…` : x;
+    const bar = (
+      <div className={clsx('grid grid-cols-7 gap-1 px-3 pb-1 pt-2.5', variant === 'grid' && 'items-start')} role="tablist" aria-label="Nächste 7 Tage">
+        {dates.map((d) => {
+          const n = entries.filter((e) => e.date === d);
+          const on = d === picked;
+          return (
+            <button key={d} role="tab" aria-selected={on} onClick={() => toggle(d)} className={clsx('tap flex min-w-0 flex-col items-center rounded-xl py-1.5', on ? 'bg-accent text-white' : n.length ? 'text-label' : 'text-label3')}>
+              <span className="text-[11px] font-medium uppercase opacity-80">{label(d)}</span>
+              <span className="text-[16px] font-semibold tabular-nums">{parseDate(d).getDate()}</span>
+              {variant === 'grid' ? (
+                <span className="mt-1 flex w-full flex-col gap-0.5 px-0.5">
+                  {n.slice(0, 3).map((e) => (
+                    <span key={e.key} className={clsx('truncate rounded px-0.5 text-left text-[10px] leading-tight', on ? 'bg-white/25 text-white' : e.task ? 'bg-ios-blue/15 text-label' : `${tone(e.color).bg} bg-opacity-25 text-label`)}
+                      style={on || e.task ? undefined : { background: `color-mix(in srgb, var(--c-${e.color.replace('ios-', '')}) 28%, transparent)` }}>{shortTitle(e.title)}</span>
+                  ))}
+                  {n.length > 3 && <span className="text-center text-[10px] opacity-70">+{n.length - 3}</span>}
+                </span>
+              ) : (
+                <span className="mt-0.5 flex h-1.5 gap-0.5">{n.slice(0, 3).map((e) => <span key={e.key} className={clsx('h-1.5 w-1.5 rounded-full', on ? 'bg-white' : e.task ? 'bg-ios-blue' : tone(e.color).bg)} />)}</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    );
+    const dayList = picked && (es.length ? <ul>{es.map((e) => <Line key={e.key} e={e} />)}</ul> : <p className="px-4 py-1.5 text-[14px] text-label3">{long(t, picked)}: nichts geplant</p>);
+    let summary: React.ReactNode = null;
+    if (!picked) {
+      if (variant === 'lines') {
+        const list = entries.slice(0, 5);
+        summary = <><ul>{list.map((e, n) => <Line key={e.key} e={e} day={n === 0 || list[n - 1].date !== e.date} />)}</ul>{more(entries.length - list.length)}</>;
+      } else if (variant === 'days') {
+        summary = (
+          <ul>
+            {dates.filter((d) => entries.some((e) => e.date === d)).map((d) => (
+              <li key={d}>
+                <button onClick={() => toggle(d)} className="row-tap flex w-full items-baseline gap-2.5 px-4 py-[5px] text-left text-[14px]">
+                  <span className="w-[62px] shrink-0 font-medium text-label2">{short(t, d)}</span>
+                  <span className="min-w-0 flex-1 truncate">{entries.filter((e) => e.date === d).map((e, n) => <span key={e.key}>{n > 0 && <span className="text-label3"> · </span>}{e.time && e.time !== 'ganzt.' && <span className="tabular-nums text-label3">{e.time} </span>}{e.title}</span>)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        );
+      } else if (variant === 'next') {
+        const list = entries.slice(0, 3);
+        summary = <><p className="px-4 pb-0.5 pt-1 text-[12px] font-semibold uppercase tracking-wide text-label3">Als Nächstes</p><ul>{list.map((e) => <Line key={e.key} e={e} day />)}</ul>{entries.length > 3 && <p className="px-4 pb-1 pt-0.5 text-[13px] text-label3">Tippe auf einen Tag für Details · noch {entries.length - 3} weitere</p>}</>;
+      } else if (variant === 'grid') {
+        summary = <p className="px-4 pb-1 pt-0.5 text-[12px] text-label3">{entries.length} Einträge in den nächsten 7 Tagen · Tag antippen für Details</p>;
+      }
+    }
     return (
       <div className="border-t border-sep/20 pb-1.5 dark:border-sep/40">
-        <div className="grid grid-cols-7 gap-1 px-3 pb-1 pt-2.5" role="tablist" aria-label="Nächste 7 Tage">
-          {dates.map((d) => {
-            const n = entries.filter((e) => e.date === d);
-            const on = d === sel;
-            return (
-              <button key={d} role="tab" aria-selected={on} onClick={() => setSel(d)} className={clsx('tap flex flex-col items-center rounded-xl py-1.5', on ? 'bg-accent text-white' : n.length ? 'text-label' : 'text-label3')}>
-                <span className="text-[11px] font-medium uppercase opacity-80">{parseDate(d).toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '')}</span>
-                <span className="text-[16px] font-semibold tabular-nums">{parseDate(d).getDate()}</span>
-                <span className="mt-0.5 flex h-1.5 gap-0.5">{n.slice(0, 3).map((e) => <span key={e.key} className={clsx('h-1.5 w-1.5 rounded-full', on ? 'bg-white' : e.task ? 'bg-ios-blue' : tone(e.color).bg)} />)}</span>
-              </button>
-            );
-          })}
-        </div>
-        {es.length ? <ul>{es.map((e) => <Line key={e.key} e={e} />)}</ul> : <p className="px-4 py-1.5 text-[14px] text-label3">{long(t, sel)}: nichts geplant</p>}
+        {bar}
+        {dayList}
+        {summary}
       </div>
     );
   }
