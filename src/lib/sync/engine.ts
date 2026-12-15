@@ -26,6 +26,8 @@ let status: SyncStatus = { enabled: false, state: 'off', pending: 0 };
 const listeners = new Set<() => void>();
 function setStatus(p: Partial<SyncStatus>) { status = { ...status, ...p }; listeners.forEach((l) => l()); }
 export function useSyncStatus() { return useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => status); }
+/** Aktueller Stand ohne React (z. B. direkt nach einem Abgleich). */
+useSyncStatus.peek = () => status;
 
 export function syncUrl(): string {
   const s = getSettings();
@@ -97,20 +99,23 @@ function stripLocal(t: string, v: Record<string, unknown>) {
 }
 
 // ---------- Abgleich ----------
-let running: Promise<void> | null = null;
+let running: Promise<number> | null = null;
 let again = false;
-export function syncNow(): Promise<void> {
-  if (!cfg) return Promise.resolve();
+/** Gleicht ab; liefert die Zahl der vom anderen Gerät übernommenen Einträge. */
+export function syncNow(): Promise<number> {
+  if (!cfg) return Promise.resolve(0);
   if (running) { again = true; return running; }
   running = (async () => {
     setStatus({ state: 'syncing', error: undefined });
+    let received = 0;
     try {
-      do { again = false; await push(); await pull(); } while (again);
+      do { again = false; await push(); received += await pull(); } while (again);
       setStatus({ state: 'idle', lastSync: Date.now(), pending: await db.syncmeta.where('dirty').equals(1).count() });
       localStorage.setItem('pcc.sync.last', String(Date.now()));
     } catch (e) {
       setStatus({ state: 'error', error: (e as Error).message, pending: await db.syncmeta.where('dirty').equals(1).count().catch(() => 0) });
     } finally { running = null; }
+    return received;
   })();
   return running;
 }

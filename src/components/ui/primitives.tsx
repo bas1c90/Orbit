@@ -75,11 +75,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLBut
     </button>
   ));
 
-export function IconButton({ icon, label, onClick, className, badge, tint = true }: { icon: string; label: string; onClick?: () => void; className?: string; badge?: number; tint?: boolean }) {
+export function IconButton({ icon, label, onClick, className, badge, tint = true, spin }: { icon: string; label: string; onClick?: () => void; className?: string; badge?: number; tint?: boolean; spin?: boolean }) {
   return (
     <button type="button" aria-label={label} title={label} onClick={onClick}
       className={clsx('tap relative grid h-11 w-11 place-items-center rounded-full', tint ? 'text-accent' : 'text-label', className)}>
-      <Icon name={icon} size={22} />
+      <Icon name={icon} size={22} className={spin ? 'animate-spin' : undefined} />
       {!!badge && <span className="absolute right-1 top-1 min-w-[18px] rounded-full bg-ios-red px-1 text-center text-[11px] font-semibold leading-[18px] text-white">{badge > 99 ? '99+' : badge}</span>}
     </button>
   );

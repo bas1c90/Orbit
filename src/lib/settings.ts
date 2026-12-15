@@ -164,11 +164,11 @@ function load(): Settings {
 function normalize<T extends Partial<Settings>>(s: T): T {
   const out = { ...s };
   if (out.widgets) out.widgets = out.widgets.filter((w) => ALL_WIDGETS.some((a) => a.id === w.id));
-  if (out.quickActions) out.quickActions = out.quickActions.filter((q) => q in QUICK_IDS);
+  const quick: QuickAction[] = ['task', 'goal', 'event', 'news', 'calendar'];
+  if (out.quickActions) out.quickActions = out.quickActions.filter((q) => quick.includes(q));
   if (out.defaultPlanningView && !['tasks', 'calendar', 'notes'].includes(out.defaultPlanningView)) out.defaultPlanningView = 'tasks';
   return out;
 }
-const QUICK_IDS: Record<QuickAction, true> = { task: true, goal: true, event: true, news: true, calendar: true };
 
 export function getSettings(): Settings {
   return state;

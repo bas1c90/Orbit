@@ -5,12 +5,13 @@ import path from 'node:path';
 
 export default defineConfig({
   base: './',
+  define: { __BUILD_DATE__: JSON.stringify(new Date().toISOString()) },
   resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
   build: { chunkSizeWarningLimit: 700, rollupOptions: { output: { manualChunks: { react: ['react', 'react-dom', 'react-router-dom'], data: ['dexie', 'dexie-react-hooks'] } } } },
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Orbit',

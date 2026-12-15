@@ -3,12 +3,14 @@ import { Button, List, Segmented } from '@/components/ui/primitives';
 import { Icon } from '@/components/ui/Icon';
 import { useFeedback } from '@/components/ui/feedback';
 import { setSettings, useSettings } from '@/lib/settings';
-import { connectSync, DEFAULT_SYNC_URL, disconnectSync, syncNow, useSyncStatus } from '@/lib/sync/engine';
+import { connectSync, DEFAULT_SYNC_URL, disconnectSync, useSyncStatus } from '@/lib/sync/engine';
+import { useManualSync } from '@/features/shared/AppActions';
 import { timeAgo } from '@/lib/date';
 
 /** Einstellungen → Geräte-Sync: Handy & Laptop über den eigenen, verschlüsselten Cloudflare-Speicher verbinden. */
 export function SyncSettings() {
   const st = useSyncStatus();
+  const manual = useManualSync();
   const s = useSettings();
   const { toast, confirm } = useFeedback();
   const [pw, setPw] = useState('');
@@ -51,7 +53,7 @@ export function SyncSettings() {
                 </p>
               </div>
             </div>
-            <div className="px-4 py-2.5"><Button block variant="tinted" icon="RefreshCw" disabled={st.state === 'syncing'} onClick={() => void syncNow()}>Jetzt abgleichen</Button></div>
+            <div className="px-4 py-2.5"><Button block variant="tinted" icon="RefreshCw" disabled={st.state === 'syncing'} onClick={() => void manual.run()}>Jetzt abgleichen</Button></div>
           </List>
           <List footer="Trennen beendet nur den Abgleich auf diesem Gerät. Deine Daten hier und in der Cloud bleiben erhalten.">
             <div className="px-4 py-2.5">

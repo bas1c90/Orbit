@@ -9,6 +9,7 @@ import { db } from '@/db/db';
 import { useSettings } from '@/lib/settings';
 import { useAppNav } from '@/lib/history';
 import type { MouseEvent } from 'react';
+import { UpdateBanner, useManualSync } from '@/features/shared/AppActions';
 
 /** Tab-Links: kein Stapeln im Verlauf, Home springt an den Anfang zurück. */
 function useTabClick() {
@@ -22,6 +23,7 @@ function useUnread() {
 
 function Sidebar() {
   const unread = useUnread();
+  const sync = useManualSync();
   const { name, appName } = useSettings();
   const loc = useLocation();
   const tab = useTabClick();
@@ -58,6 +60,11 @@ function Sidebar() {
         ))}
       </nav>
       <div className="space-y-0.5 px-3 pb-4">
+        {sync.enabled && (
+          <button type="button" onClick={() => void sync.run()} disabled={sync.syncing} className={clsx(link(false), 'w-full', sync.error && 'text-ios-red')}>
+            <Icon name={sync.error ? 'CloudOff' : 'RefreshCw'} size={19} className={sync.syncing ? 'animate-spin' : undefined} /><span className="flex-1 text-left">{sync.syncing ? 'Gleicht ab …' : 'Jetzt abgleichen'}</span>
+          </button>
+        )}
         <NavLink to="/benachrichtigungen" onClick={tab('/benachrichtigungen')} className={({ isActive }) => link(isActive)}>
           <Icon name="Bell" size={19} /><span className="flex-1">Mitteilungen</span>
           {unread > 0 && <span className="rounded-full bg-ios-red px-1.5 text-[12px] font-semibold text-white">{unread}</span>}
@@ -108,6 +115,7 @@ export function AppShell() {
         <Outlet />
       </main>
       <TabBar />
+      <UpdateBanner />
     </div>
   );
 }
