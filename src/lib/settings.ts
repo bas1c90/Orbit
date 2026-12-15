@@ -6,7 +6,7 @@ export type ThemeMode = 'dark' | 'light' | 'auto';
 export type AccentColor = 'blue' | 'indigo' | 'purple' | 'pink' | 'red' | 'orange' | 'green' | 'teal';
 
 export type WidgetId =
-  | 'overview' | 'progress' | 'tasks' | 'deadlines' | 'events' | 'goals' | 'milestones' | 'routines' | 'news' | 'notifications' | 'quick' | 'capture' | 'notes' | 'agenda';
+  | 'overview' | 'tasks' | 'deadlines' | 'events' | 'goals' | 'milestones' | 'news' | 'notifications' | 'quick' | 'capture' | 'notes' | 'agenda';
 
 export interface WidgetConfig { id: WidgetId; visible: boolean; size: 'full' | 'half' }
 
@@ -22,12 +22,11 @@ export interface NotificationPrefs {
   event_upcoming: boolean;
   reminder: boolean;
   goal_overdue: boolean;
-  routine_reminder: boolean;
   deadlineDays: number; // Vorlauf für "Deadline nähert sich"
   browserPush: boolean;
 }
 
-export type QuickAction = 'task' | 'goal' | 'event' | 'routine' | 'news' | 'calendar';
+export type QuickAction = 'task' | 'goal' | 'event' | 'news' | 'calendar';
 
 export interface Settings {
   name: string;
@@ -46,7 +45,7 @@ export interface Settings {
   quickActions: QuickAction[];
   interests: Interest[];
   notifications: NotificationPrefs;
-  defaultPlanningView: 'tasks' | 'calendar' | 'routines' | 'notes';
+  defaultPlanningView: 'tasks' | 'calendar' | 'notes';
   defaultTaskView: 'today' | 'week' | 'all' | 'kanban' | 'calendar' | 'done' | 'overdue';
   defaultCalendarView: 'day' | 'week' | 'month';
   newsProxy: string; // eigener CORS-Proxy / Server-Endpunkt (nur bei newsProxyMode 'custom')
@@ -84,14 +83,12 @@ export const ALL_WIDGETS: { id: WidgetId; label: string; description: string }[]
   { id: 'capture', label: 'Eingabe', description: 'Schreiben oder sprechen – wird automatisch einsortiert' },
   { id: 'agenda', label: 'Heute', description: 'Termine und Aufgaben von heute auf einen Blick' },
   { id: 'notes', label: 'Notizen', description: 'Schnelle Notizen und die neuesten Einträge' },
-  { id: 'overview', label: 'Tagesübersicht', description: 'Aufgaben, Termine und Routinen heute' },
-  { id: 'progress', label: 'Tagesfortschritt', description: 'Wie viel du heute geschafft hast' },
+  { id: 'overview', label: 'Tagesübersicht', description: 'Aufgaben, Termine und Deadlines heute' },
   { id: 'tasks', label: 'Wichtigste Aufgaben', description: 'Top-Aufgaben für heute' },
   { id: 'deadlines', label: 'Deadlines', description: 'Anstehende und überfällige Fristen' },
   { id: 'events', label: 'Nächste Termine', description: 'Kommende Kalendereinträge' },
   { id: 'goals', label: 'Aktive Ziele', description: 'Fortschritt deiner Ziele' },
   { id: 'milestones', label: 'Meilensteine', description: 'Bevorstehende Meilensteine' },
-  { id: 'routines', label: 'Routinen heute', description: 'Gewohnheiten direkt abhaken' },
   { id: 'news', label: 'Nachrichten', description: 'Top-Meldungen des Tages' },
   { id: 'notifications', label: 'Benachrichtigungen', description: 'Wichtige Hinweise' },
   { id: 'quick', label: 'Schnellzugriffe', description: 'Eigene Shortcuts' },
@@ -115,8 +112,6 @@ export const DEFAULT_SETTINGS: Settings = {
     { id: 'news', visible: true, size: 'half' },
     { id: 'events', visible: true, size: 'half' },
     { id: 'deadlines', visible: true, size: 'half' },
-    { id: 'routines', visible: true, size: 'half' },
-    { id: 'progress', visible: true, size: 'half' },
     { id: 'goals', visible: true, size: 'half' },
     { id: 'notes', visible: true, size: 'half' },
     { id: 'milestones', visible: false, size: 'half' },
@@ -126,11 +121,11 @@ export const DEFAULT_SETTINGS: Settings = {
     { id: 'quick', visible: false, size: 'full' },
   ],
   homeLayout: HOME_LAYOUT,
-  quickActions: ['task', 'goal', 'event', 'routine'],
+  quickActions: ['task', 'event', 'goal', 'calendar'],
   interests: DEFAULT_INTERESTS,
   notifications: {
     deadline_soon: true, task_overdue: true, daily_goal: true, weekly_goal_missed: true, news_digest: true,
-    milestone_upcoming: true, event_upcoming: true, reminder: true, goal_overdue: true, routine_reminder: true,
+    milestone_upcoming: true, event_upcoming: true, reminder: true, goal_overdue: true,
     deadlineDays: 2, browserPush: false,
   },
   defaultPlanningView: 'tasks',
@@ -159,12 +154,21 @@ function load(): Settings {
     merged.widgets = [...merged.widgets];
     DEFAULT_SETTINGS.widgets.forEach((w, i) => { if (!known.has(w.id)) { merged.widgets.splice(Math.min(i, merged.widgets.length), 0, { ...w }); known.add(w.id); } });
     for (const w of ALL_WIDGETS) if (!known.has(w.id)) merged.widgets.push({ id: w.id, visible: false, size: 'half' });
-    merged.widgets = merged.widgets.filter((w) => ALL_WIDGETS.some((a) => a.id === w.id));
-    return merged;
+    return normalize(merged);
   } catch {
     return DEFAULT_SETTINGS;
   }
 }
+
+/** Entfernte Funktionen (Routinen, Tagesfortschritt) aus alten oder synchronisierten Einstellungen herausfiltern. */
+function normalize<T extends Partial<Settings>>(s: T): T {
+  const out = { ...s };
+  if (out.widgets) out.widgets = out.widgets.filter((w) => ALL_WIDGETS.some((a) => a.id === w.id));
+  if (out.quickActions) out.quickActions = out.quickActions.filter((q) => q in QUICK_IDS);
+  if (out.defaultPlanningView && !['tasks', 'calendar', 'notes'].includes(out.defaultPlanningView)) out.defaultPlanningView = 'tasks';
+  return out;
+}
+const QUICK_IDS: Record<QuickAction, true> = { task: true, goal: true, event: true, news: true, calendar: true };
 
 export function getSettings(): Settings {
   return state;
@@ -183,7 +187,7 @@ export function onSettingsChange(fn: (keys: (keyof Settings)[]) => void) { chang
 
 /** Vom anderen Gerät übernommene Einstellungen anwenden – ohne erneut einen Sync auszulösen. */
 export function applyRemoteSettings(p: Partial<Settings>) {
-  state = { ...state, ...p };
+  state = { ...state, ...normalize(p) };
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* quota */ }
   listeners.forEach((l) => l());
 }

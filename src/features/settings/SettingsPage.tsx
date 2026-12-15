@@ -253,7 +253,7 @@ function DefaultViews() {
   return (
     <List footer="Legt fest, womit die Bereiche beim Öffnen starten.">
       <SelectField label="Planung startet mit" value={s.defaultPlanningView} onChange={(v) => setSettings({ defaultPlanningView: v })}
-        options={[{ value: 'tasks', label: 'Aufgaben' }, { value: 'calendar', label: 'Kalender' }, { value: 'routines', label: 'Routinen' }, { value: 'notes', label: 'Notizen' }]} />
+        options={[{ value: 'tasks', label: 'Aufgaben' }, { value: 'calendar', label: 'Kalender' }, { value: 'notes', label: 'Notizen' }]} />
       <SelectField label="Aufgaben-Ansicht" value={s.defaultTaskView} onChange={(v) => setSettings({ defaultTaskView: v })}
         options={[{ value: 'today', label: 'Heute' }, { value: 'week', label: 'Woche' }, { value: 'all', label: 'Alle' }, { value: 'kanban', label: 'Kanban' }, { value: 'calendar', label: 'Kalender' }, { value: 'overdue', label: 'Überfällig' }, { value: 'done', label: 'Erledigt' }]} />
       <SelectField label="Kalender-Ansicht" value={s.defaultCalendarView} onChange={(v) => setSettings({ defaultCalendarView: v })}
@@ -429,7 +429,7 @@ function DataSettings() {
   const lastSnap = localStorage.getItem('pcc.lastSnapshot');
   return (
     <>
-      <List header="Exportieren" footer={last ? `Letzter Export: ${formatDateTime(last)}` : 'Speichert alle Ziele, Aufgaben, Termine, Routinen, Artikel und Einstellungen als JSON-Datei.'}>
+      <List header="Exportieren" footer={last ? `Letzter Export: ${formatDateTime(last)}` : 'Speichert alle Ziele, Aufgaben, Termine, Notizen, Artikel und Einstellungen als JSON-Datei.'}>
         <Row icon="Download" iconBg="ios-blue" title="Alle Daten exportieren" onClick={doExport} chevron />
       </List>
       <List header="Importieren" footer="Zusammenführen: vorhandene Einträge mit gleicher ID werden aktualisiert, andere bleiben erhalten.">
@@ -470,7 +470,7 @@ function Privacy() {
       <div className="card mb-7 space-y-3 p-4 text-[15px] leading-relaxed">
         <p className="flex items-center gap-2 font-semibold"><Icon name="ShieldCheck" size={18} className="text-ios-green" />So werden deine Daten behandelt</p>
         <ul className="list-disc space-y-1.5 pl-5 text-label2">
-          <li>Alle persönlichen Daten (Ziele, Aufgaben, Termine, Routinen, Verlauf) liegen ausschließlich in der IndexedDB dieses Browsers.</li>
+          <li>Alle persönlichen Daten (Ziele, Aufgaben, Termine, Notizen) liegen ausschließlich in der IndexedDB dieses Browsers.</li>
           <li>Kleine Einstellungen (Theme, Widgets, Interessen) liegen im LocalStorage.</li>
           <li>Es gibt keinen Server, kein Konto, kein Tracking, keine Analyse-Tools und keine Werbung.</li>
           <li>Externe Verbindungen entstehen nur beim Abruf von News-Feeds, die du selbst hinzugefügt hast – dabei wird ausschließlich die Feed-URL angefragt. Quellen werden bei jedem Artikel angezeigt.</li>

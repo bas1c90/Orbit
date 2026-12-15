@@ -74,7 +74,7 @@ function TabBar() {
   const openCapture = useOpenCapture();
   const onCapture = loc.pathname === CAPTURE_PATH;
   const item = (n: (typeof TABS)[number]) => {
-    const extra = 'also' in n ? n.also.some((p) => loc.pathname.startsWith(p)) : false;
+    const extra = false;
     return (
       <NavLink key={n.to} to={n.to} end={'end' in n} onClick={tab(n.to)}
         className={({ isActive }) => clsx('flex flex-1 flex-col items-center justify-center gap-0.5 pt-1 text-[10px] font-medium transition-colors', isActive || extra ? 'text-accent' : 'text-label3')}>

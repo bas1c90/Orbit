@@ -189,7 +189,7 @@ export interface NotificationItem {
 
 export type NotificationKind =
   | 'deadline_soon' | 'task_overdue' | 'daily_goal' | 'weekly_goal_missed' | 'news_digest'
-  | 'milestone_upcoming' | 'event_upcoming' | 'reminder' | 'goal_overdue' | 'routine_reminder';
+  | 'milestone_upcoming' | 'event_upcoming' | 'reminder' | 'goal_overdue';
 
 export interface ActivityLog {
   id?: number;

@@ -3,7 +3,6 @@ import type { NotificationItem, NotificationKind } from '@/types';
 import { getSettings } from './settings';
 import { addDaysISO, daysBetween, formatTime, parseDateTime, startOfWeek, toISODate, today } from './date';
 import { occurrences } from './recurrence';
-import { isDueOn, weekCount } from './routines';
 
 /**
  * Leitet Benachrichtigungen deterministisch aus den lokalen Daten ab. Jede Benachrichtigung hat eine
@@ -19,11 +18,10 @@ export async function syncNotifications(): Promise<NotificationItem[]> {
     if (prefs[kind]) out.push({ id: `${kind}:${id}`, kind, title, body, link, at });
   };
 
-  const [tasks, goals, events, routines, articles] = await Promise.all([
+  const [tasks, goals, events, articles] = await Promise.all([
     db.tasks.filter((x) => x.status !== 'done').toArray(),
     db.goals.filter((g) => !g.archived).toArray(),
     db.events.toArray(),
-    db.routines.filter((r) => !r.archived && !r.paused).toArray(),
     db.articles.where('fetchedAt').aboveOrEqual(`${t}T00:00`).count(),
   ]);
 
@@ -72,14 +70,6 @@ export async function syncNotifications(): Promise<NotificationItem[]> {
       add('event_upcoming', `new:${e.id}`, 'Neuer Termin', `${e.title} am ${e.start.slice(0, 10).split('-').reverse().join('.')}`, `/planung/kalender?date=${e.start.slice(0, 10)}`, e.createdAt);
   }
 
-  for (const r of routines) {
-    if (!r.reminderTime) continue;
-    const dueToday = r.frequency === 'weekly' ? weekCount(r) < r.timesPerWeek : isDueOn(r, t);
-    if (!dueToday || r.completions.includes(t)) continue;
-    const at = parseDateTime(`${t}T${r.reminderTime}`);
-    if (at <= now) add('routine_reminder', `${r.id}:${t}`, 'Routine', `Zeit für „${r.title}“`, '/planung/routinen', at.toISOString());
-  }
-
   if (articles > 0) add('news_digest', `daily:${t}`, 'Neuer Nachrichtenüberblick', `${articles} neue Artikel aus deinen Quellen – deine Top 5 sind bereit.`, '/news');
 
   // Persistieren: vorhandene Status übernehmen, veraltete (nicht mehr gültige, ungelesene) entfernen
@@ -91,7 +81,7 @@ export async function syncNotifications(): Promise<NotificationItem[]> {
     return { ...o, at: prev?.at ?? o.at, read: prev?.read ?? false, dismissed: prev?.dismissed ?? false };
   });
   await db.transaction('rw', db.notifications, async () => {
-    const stale = existing.filter((n) => !ids.has(n.id) && (!n.read || Date.now() - new Date(n.at).getTime() > 14 * 86400000)).map((n) => n.id);
+    const stale = existing.filter((n) => !ids.has(n.id) && (!n.read || !(n.kind in prefs) || Date.now() - new Date(n.at).getTime() > 14 * 86400000)).map((n) => n.id);
     if (stale.length) await db.notifications.bulkDelete(stale);
     // Nur Geändertes schreiben – vermeidet unnötige Re-Renders der Live-Abfragen
     const changed = merged.filter((m) => { const p = byId.get(m.id); return !p || p.title !== m.title || p.body !== m.body || p.link !== m.link; });

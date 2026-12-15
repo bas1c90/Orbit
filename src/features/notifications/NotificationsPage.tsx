@@ -18,7 +18,6 @@ export const KIND_META: Record<NotificationKind, { label: string; icon: string; 
   event_upcoming: { label: 'Termin', icon: 'Calendar', color: 'bg-ios-red' },
   reminder: { label: 'Erinnerung', icon: 'BellRing', color: 'bg-ios-blue' },
   goal_overdue: { label: 'Ziel überfällig', icon: 'Hourglass', color: 'bg-ios-red' },
-  routine_reminder: { label: 'Routine', icon: 'Repeat', color: 'bg-ios-orange' },
 };
 
 export function NotificationsPage() {
@@ -39,7 +38,7 @@ export function NotificationsPage() {
       ) : (
         <ul className="space-y-2">
           {list.map((n) => {
-            const m = KIND_META[n.kind];
+            const m = KIND_META[n.kind] ?? KIND_META.reminder;
             return (
               <li key={n.id} className={clsx('card flex items-start gap-3 p-3.5 animate-slide-up', n.read && 'opacity-60')}>
                 <span className={clsx('grid h-9 w-9 shrink-0 place-items-center rounded-[10px] text-white', m.color)}><Icon name={m.icon} size={18} /></span>

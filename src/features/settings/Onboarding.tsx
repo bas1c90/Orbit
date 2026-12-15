@@ -7,7 +7,7 @@ import { setSettings, useSettings } from '@/lib/settings';
 
 const FEATURES = [
   { icon: 'Target', color: 'bg-ios-green', title: 'Ziele', text: 'Kurz- und langfristige Ziele mit Meilensteinen und Zwischenzielen.' },
-  { icon: 'CalendarCheck', color: 'bg-ios-red', title: 'Planung', text: 'Aufgaben, Deadlines, Kalender und Routinen an einem Ort.' },
+  { icon: 'CalendarCheck', color: 'bg-ios-red', title: 'Planung', text: 'Aufgaben, Deadlines, Kalender und Notizen an einem Ort.' },
   { icon: 'Newspaper', color: 'bg-ios-purple', title: 'News', text: 'Deine Themen aus Quellen, die du selbst wählst.' },
   { icon: 'ShieldCheck', color: 'bg-ios-blue', title: 'Privat', text: 'Alles bleibt lokal auf diesem Gerät. Kein Konto, kein Tracking.' },
 ];

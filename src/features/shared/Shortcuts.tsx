@@ -11,8 +11,8 @@ export const MOD = isMac ? '⌘' : 'Strg';
 export const SHORTCUTS: [string, string][] = [
   [`${MOD} + K`, 'Eingabe öffnen – schreiben oder sprechen'],
   ['N', 'Neu: Aufgabe, Termin, Notiz … je nach Bereich'],
-  ['1 – 5', 'Home, Planung, News, Ziele, Insights'],
-  ['A / K / R / O', 'Aufgaben, Kalender, Routinen, Notizen'],
+  ['1 – 4', 'Home, Planung, News, Ziele'],
+  ['A / K / O', 'Aufgaben, Kalender, Notizen'],
   ['E', 'Einstellungen'],
   ['Esc', 'Fenster schließen'],
   ['?', 'Diese Übersicht'],
@@ -34,7 +34,7 @@ export function Shortcuts() {
   const loc = useLocation();
   const navigate = useNavigate();
   const { goTab } = useAppNav();
-  const { openTask, openEvent, openNote, openRoutine, openGoal } = useEditors();
+  const { openTask, openEvent, openNote, openGoal } = useEditors();
 
   // ?neu=aufgabe|termin|notiz|schnell
   useEffect(() => {
@@ -60,14 +60,13 @@ export function Shortcuts() {
       const k = e.key.toLowerCase();
       const n = Number(e.key);
       if (n >= 1 && n <= NAV.length) { goTab(NAV[n - 1].to); return; }
-      const sub: Record<string, string> = { a: '/planung/aufgaben', k: '/planung/kalender', r: '/planung/routinen', o: '/planung/notizen', e: '/einstellungen' };
+      const sub: Record<string, string> = { a: '/planung/aufgaben', k: '/planung/kalender', o: '/planung/notizen', e: '/einstellungen' };
       if (sub[k]) { goTab(sub[k]); return; }
       if (k === 'n') {
         e.preventDefault();
         const p = loc.pathname;
         if (p.startsWith('/planung/kalender')) openEvent();
         else if (p.startsWith('/planung/notizen')) openNote();
-        else if (p.startsWith('/planung/routinen')) openRoutine();
         else if (p.startsWith('/ziele')) openGoal();
         else openTask();
         return;
@@ -76,7 +75,7 @@ export function Shortcuts() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [loc.pathname, goTab, openTask, openEvent, openNote, openRoutine, openGoal]);
+  }, [loc.pathname, goTab, openTask, openEvent, openNote, openGoal]);
 
   return <ShortcutHelp open={help} onClose={() => setHelp(false)} />;
 }

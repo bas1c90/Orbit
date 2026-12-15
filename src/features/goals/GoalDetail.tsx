@@ -23,19 +23,18 @@ export function GoalDetail() {
   const data = useLiveQuery(async () => {
     const goal = await db.goals.get(id!);
     if (!goal) return { goal: null };
-    const [subs, tasks, linked, parent, routines] = await Promise.all([
+    const [subs, tasks, linked, parent] = await Promise.all([
       db.goals.where('parentId').equals(goal.id).toArray(),
       db.tasks.where('goalId').equals(goal.id).toArray(),
       db.goals.bulkGet(goal.linkedGoalIds),
       goal.parentId ? db.goals.get(goal.parentId) : undefined,
-      db.routines.filter((r) => r.goalId === goal.id).toArray(),
     ]);
-    return { goal, subs, tasks, linked: linked.filter(Boolean), parent, routines };
+    return { goal, subs, tasks, linked: linked.filter(Boolean), parent };
   }, [id]);
 
   if (!data) return <Page title="Ziel" back={{ label: 'Ziele', to: '/ziele' }} largeTitle={false}><div className="py-20 text-center text-label3">Lade …</div></Page>;
   if (!data.goal) return <Page title="Ziel" back={{ label: 'Ziele', to: '/ziele' }} largeTitle={false}><EmptyState icon="SearchX" title="Ziel nicht gefunden" action={<Button onClick={() => nav('/ziele')}>Zur Übersicht</Button>} /></Page>;
-  const { goal, subs = [], tasks = [], linked = [], parent, routines = [] } = data;
+  const { goal, subs = [], tasks = [], linked = [], parent } = data;
   const cat = GOAL_CATEGORY[goal.category];
   const overdue = isGoalOverdue(goal);
   const t = today();
@@ -180,14 +179,6 @@ export function GoalDetail() {
               <div className="card divide-y divide-sep/20 dark:divide-sep/40">
                 {parent && <Link to={`/ziele/${parent.id}`} className="row-tap flex items-center gap-3 px-4 py-2.5"><Icon name="CornerLeftUp" size={16} className="text-label3" /><span className="flex-1 truncate">{parent.title}</span><span className="text-[12px] text-label3">Übergeordnet</span></Link>}
                 {linked.map((l) => l && <Link key={l.id} to={`/ziele/${l.id}`} className="row-tap flex items-center gap-3 px-4 py-2.5"><Icon name="Link" size={16} className="text-label3" /><span className="flex-1 truncate">{l.title}</span><span className="text-[13px] tabular-nums text-label3">{l.progress}%</span></Link>)}
-              </div>
-            </section>
-          )}
-          {routines.length > 0 && (
-            <section>
-              <h3 className="mb-1.5 px-1 text-[15px] font-semibold">Routinen</h3>
-              <div className="card divide-y divide-sep/20 dark:divide-sep/40">
-                {routines.map((r) => <Link key={r.id} to="/planung/routinen" className="row-tap flex items-center gap-3 px-4 py-2.5"><Icon name={r.icon} size={16} className={tone(r.color).text} /><span className="flex-1 truncate">{r.title}</span></Link>)}
               </div>
             </section>
           )}

@@ -20,7 +20,6 @@ import { ScrollToTop } from '@/components/layout/ScrollToTop';
 
 const GoalDetail = lazy(() => import('@/features/goals/GoalDetail').then((m) => ({ default: m.GoalDetail })));
 const NewsPage = lazy(() => import('@/features/news/NewsPage').then((m) => ({ default: m.NewsPage })));
-const InsightsPage = lazy(() => import('@/features/insights/InsightsPage').then((m) => ({ default: m.InsightsPage })));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 function useThemeEffect() {
   const s = useSettings();
@@ -83,7 +82,6 @@ export default function App() {
                 <Route path="planung" element={<PlanningPage />} />
                 <Route path="planung/:section" element={<PlanningPage />} />
                 <Route path="news" element={<NewsPage />} />
-                <Route path="insights" element={<InsightsPage />} />
                 <Route path="eingabe" element={<CapturePage />} />
                 <Route path="benachrichtigungen" element={<NotificationsPage />} />
                 <Route path="einstellungen" element={<SettingsPage />} />
