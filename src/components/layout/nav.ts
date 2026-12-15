@@ -13,5 +13,6 @@ export const CAPTURE_PATH = '/eingabe';
 export const PLANNING_SUB = [
   { to: '/planung/aufgaben', label: 'Aufgaben', icon: 'ListChecks' },
   { to: '/planung/kalender', label: 'Kalender', icon: 'Calendar' },
+  { to: '/planung/checklisten', label: 'Checklisten', icon: 'ListChecks' },
   { to: '/planung/notizen', label: 'Notizen', icon: 'StickyNote' },
 ] as const;

@@ -2,7 +2,7 @@ import { db } from './db';
 import { nowISO, uid } from '@/lib/id';
 import { today } from '@/lib/date';
 import { nextOccurrence } from '@/lib/recurrence';
-import type { ActivityLog, CalendarEvent, Goal, ID, Milestone, Note, Routine, Task } from '@/types';
+import type { ActivityLog, CalendarEvent, Goal, ID, Milestone, Note, Routine, Task, Checklist } from '@/types';
 
 /**
  * Repository-Schicht: Alle Schreibzugriffe laufen hier durch. Später kann diese Schicht
@@ -211,4 +211,15 @@ export async function saveNote(n: Note) {
 }
 export async function deleteNote(id: ID) {
   await db.notes.delete(id);
+}
+
+// ---------- Checklisten ----------
+export async function saveChecklist(c: Checklist) {
+  await db.checklists.put({ ...c, updatedAt: nowISO() });
+}
+export async function patchChecklist(id: ID, changes: Partial<Checklist>) {
+  await db.checklists.update(id, { ...changes, updatedAt: nowISO() });
+}
+export async function deleteChecklist(id: ID) {
+  await db.checklists.delete(id);
 }

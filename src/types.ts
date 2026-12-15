@@ -80,6 +80,23 @@ export interface Note {
   pinned: boolean;
 }
 
+/** Pack-/Mitnehm-Checkliste (z. B. Gym, Schule). Häkchen gelten nur für den Tag `checkedOn`. */
+export interface Checklist {
+  id: ID;
+  createdAt: string;
+  updatedAt: string;
+  title: string;
+  icon: string;
+  color: string;
+  items: { id: ID; text: string }[];
+  checked: ID[];
+  checkedOn?: ISODate;
+  days: number[]; // feste Wochentage (0 = So) …
+  time?: string; // … ab Uhrzeit HH:mm
+  keywords: string[]; // Termine, deren Titel eines dieser Wörter enthält
+  order: number;
+}
+
 export interface ChecklistItem {
   id: ID;
   title: string;
@@ -189,7 +206,7 @@ export interface NotificationItem {
 
 export type NotificationKind =
   | 'deadline_soon' | 'task_overdue' | 'daily_goal' | 'weekly_goal_missed' | 'news_digest'
-  | 'milestone_upcoming' | 'event_upcoming' | 'reminder' | 'goal_overdue';
+  | 'milestone_upcoming' | 'event_upcoming' | 'reminder' | 'goal_overdue' | 'checklist';
 
 export interface ActivityLog {
   id?: number;

@@ -3,6 +3,9 @@ import type { NotificationItem, NotificationKind } from '@/types';
 import { getSettings } from './settings';
 import { addDaysISO, daysBetween, formatTime, parseDateTime, startOfWeek, toISODate, today } from './date';
 import { occurrences } from './recurrence';
+import { activeChecklists, progress } from './checklists';
+import { buildItems } from '@/features/calendar/items';
+import { EVENT_CATEGORY } from './meta';
 
 /**
  * Leitet Benachrichtigungen deterministisch aus den lokalen Daten ab. Jede Benachrichtigung hat eine
@@ -68,6 +71,16 @@ export async function syncNotifications(): Promise<NotificationItem[]> {
     // neuer Termin (in den letzten 24 h angelegt)
     if (Date.now() - new Date(e.createdAt).getTime() < 86400000 && e.start.slice(0, 10) >= t)
       add('event_upcoming', `new:${e.id}`, 'Neuer Termin', `${e.title} am ${e.start.slice(0, 10).split('-').reverse().join('.')}`, `/planung/kalender?date=${e.start.slice(0, 10)}`, e.createdAt);
+  }
+
+  // Checklisten, die gerade dran sind (feste Zeit oder passender Termin)
+  const lists = await db.checklists.toArray();
+  if (lists.length) {
+    const todays = buildItems(t, t, { events, tasks: [], goals: [] }, { cats: new Set(Object.keys(EVENT_CATEGORY)), tasks: false, milestones: false }).filter((i) => i.kind === 'event');
+    for (const a of activeChecklists(lists, events, todays, now)) {
+      const p = progress(a.list, t);
+      add('checklist', `${a.list.id}:${t}`, `Checkliste ${a.list.title}`, `${a.reason} – hast du alles? ${p.done}/${p.total} abgehakt.`, `/planung/checklisten?open=${a.list.id}`);
+    }
   }
 
   if (articles > 0) add('news_digest', `daily:${t}`, 'Neuer Nachrichtenüberblick', `${articles} neue Artikel aus deinen Quellen – deine Top 5 sind bereit.`, '/news');

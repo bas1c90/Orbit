@@ -6,7 +6,7 @@ export type ThemeMode = 'dark' | 'light' | 'auto';
 export type AccentColor = 'blue' | 'indigo' | 'purple' | 'pink' | 'red' | 'orange' | 'green' | 'teal';
 
 export type WidgetId =
-  | 'overview' | 'tasks' | 'deadlines' | 'events' | 'goals' | 'milestones' | 'news' | 'notifications' | 'quick' | 'capture' | 'notes' | 'agenda';
+  | 'overview' | 'tasks' | 'deadlines' | 'events' | 'goals' | 'milestones' | 'checklists' | 'news' | 'notifications' | 'quick' | 'capture' | 'notes' | 'agenda';
 
 export interface WidgetConfig { id: WidgetId; visible: boolean; size: 'full' | 'half' }
 
@@ -22,6 +22,7 @@ export interface NotificationPrefs {
   event_upcoming: boolean;
   reminder: boolean;
   goal_overdue: boolean;
+  checklist: boolean;
   deadlineDays: number; // Vorlauf für "Deadline nähert sich"
   browserPush: boolean;
 }
@@ -45,7 +46,7 @@ export interface Settings {
   quickActions: QuickAction[];
   interests: Interest[];
   notifications: NotificationPrefs;
-  defaultPlanningView: 'tasks' | 'calendar' | 'notes';
+  defaultPlanningView: 'tasks' | 'calendar' | 'checklists' | 'notes';
   defaultTaskView: 'today' | 'week' | 'all' | 'kanban' | 'calendar' | 'done' | 'overdue';
   defaultCalendarView: 'day' | 'week' | 'month';
   newsProxy: string; // eigener CORS-Proxy / Server-Endpunkt (nur bei newsProxyMode 'custom')
@@ -82,6 +83,7 @@ const HOME_LAYOUT = 2;
 export const ALL_WIDGETS: { id: WidgetId; label: string; description: string }[] = [
   { id: 'capture', label: 'Eingabe', description: 'Schreiben oder sprechen – wird automatisch einsortiert' },
   { id: 'agenda', label: 'Heute', description: 'Termine und Aufgaben von heute auf einen Blick' },
+  { id: 'checklists', label: 'Checklisten', description: 'Deine Listen zum schnellen Abhaken' },
   { id: 'notes', label: 'Notizen', description: 'Schnelle Notizen und die neuesten Einträge' },
   { id: 'overview', label: 'Tagesübersicht', description: 'Aufgaben, Termine und Deadlines heute' },
   { id: 'tasks', label: 'Wichtigste Aufgaben', description: 'Top-Aufgaben für heute' },
@@ -110,6 +112,7 @@ export const DEFAULT_SETTINGS: Settings = {
     { id: 'capture', visible: true, size: 'full' },
     { id: 'agenda', visible: true, size: 'half' },
     { id: 'news', visible: true, size: 'half' },
+    { id: 'checklists', visible: true, size: 'half' },
     { id: 'events', visible: true, size: 'half' },
     { id: 'deadlines', visible: true, size: 'half' },
     { id: 'goals', visible: true, size: 'half' },
@@ -125,7 +128,7 @@ export const DEFAULT_SETTINGS: Settings = {
   interests: DEFAULT_INTERESTS,
   notifications: {
     deadline_soon: true, task_overdue: true, daily_goal: true, weekly_goal_missed: true, news_digest: true,
-    milestone_upcoming: true, event_upcoming: true, reminder: true, goal_overdue: true,
+    milestone_upcoming: true, event_upcoming: true, reminder: true, goal_overdue: true, checklist: true,
     deadlineDays: 2, browserPush: false,
   },
   defaultPlanningView: 'tasks',
@@ -166,7 +169,7 @@ function normalize<T extends Partial<Settings>>(s: T): T {
   if (out.widgets) out.widgets = out.widgets.filter((w) => ALL_WIDGETS.some((a) => a.id === w.id));
   const quick: QuickAction[] = ['task', 'goal', 'event', 'news', 'calendar'];
   if (out.quickActions) out.quickActions = out.quickActions.filter((q) => quick.includes(q));
-  if (out.defaultPlanningView && !['tasks', 'calendar', 'notes'].includes(out.defaultPlanningView)) out.defaultPlanningView = 'tasks';
+  if (out.defaultPlanningView && !['tasks', 'calendar', 'checklists', 'notes'].includes(out.defaultPlanningView)) out.defaultPlanningView = 'tasks';
   return out;
 }
 

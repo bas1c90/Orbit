@@ -11,7 +11,7 @@ import { decryptJSON, deriveKeys, encryptJSON, sha256Hex, type SyncKeys } from '
  * - Funktioniert offline weiter; der Abgleich holt alles nach, sobald wieder Netz da ist.
  */
 export const DEFAULT_SYNC_URL = 'https://orbit-sync.5pstbk5h2y.workers.dev';
-const SYNCED_TABLES = ['goals', 'tasks', 'events', 'routines', 'notes', 'sources'] as const;
+const SYNCED_TABLES = ['goals', 'tasks', 'events', 'routines', 'notes', 'sources', 'checklists'] as const;
 type SyncedTable = (typeof SYNCED_TABLES)[number];
 // Nur auf diesem Gerät relevante Felder der Nachrichtenquellen (Abrufstatus) – werden nicht abgeglichen
 const LOCAL_SOURCE_FIELDS = ['lastFetchedAt', 'lastError', 'lastErrorKind', 'lastCount'];

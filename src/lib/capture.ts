@@ -1,17 +1,19 @@
 import { parseQuick, type QuickResult } from './quickParse';
+import { splitItems } from './checklists';
 
 /**
  * „Einfach reinlabern“: zerlegt frei gesprochenen oder getippten Text in einzelne Einträge
  * und erkennt, ob ein Termin, eine Aufgabe oder eine Notiz gemeint ist.
  * Läuft komplett lokal – kein Server, keine KI.
  */
-export type CaptureKind = 'event' | 'task' | 'note';
+export type CaptureKind = 'event' | 'task' | 'note' | 'checklist';
 export interface CaptureItem {
   id: string;
   source: string; // der Textabschnitt, aus dem der Eintrag stammt
   kind: CaptureKind;
   parsed: QuickResult;
   title: string;
+  list?: { name: string; items: string[] }; // erkannte Checkliste
 }
 
 const NUM: Record<string, number> = {
@@ -54,8 +56,34 @@ const CMD_TASK = /^(?:bitte\s+)?(?:(?:füg|füge|trag|trage|leg|lege|mach|mache|
 const CMD_NOTE = /^(?:bitte\s+)?(?:(?:notier|notiere|schreib|schreibe)\s+(?:mir\s+)?(?:bitte\s+)?(?:auf|eine\s+notiz)?|merk\s+dir|merke\s+dir|neue\s+notiz|notiz|idee)\b\s*:?\s*/i;
 const TAIL = /\s+(?:hinzu|ein|eintragen|hinzufügen|an)$/i;
 
+// „Checkliste Gym: Handtuch, Trinkflasche“ · „Packliste fürs Wochenende mit Zahnbürste und Ladekabel“ · „Checkliste Schule Hefte, Brotdose“
+const LIST_WORD = '(?:check-?liste|packliste|mitnehmliste)';
+const CMD_LIST = new RegExp(`^(?:bitte\\s+)?(?:(?:erstell|erstelle|mach|mache|leg|lege)\\s+(?:mir\\s+)?(?:bitte\\s+)?(?:eine\\s+)?)?(?:neue\\s+)?${LIST_WORD}\\s+(?:(?:für|fuer)\\s+(?:das|den|die|meine?n?)?\\s*|fürs\\s+|zum\\s+|zur\\s+|ins\\s+)?(.+)$`, 'i');
+// „Füg Sonnencreme zur Checkliste Wochenende hinzu“
+const ADD_LIST = new RegExp(`^(?:bitte\\s+)?(?:füg|füge|pack|packe|setz|setze|schreib|schreibe)\\s+(.+?)\\s+(?:zur|zu\\s+der|auf\\s+die|in\\s+die)\\s+${LIST_WORD}\\s+(?:(?:für|fürs|vom|von)\\s+(?:das|den|die)?\\s*)?(.+?)(?:\\s+(?:hinzu|dazu))?$`, 'i');
+
+export function parseChecklist(input: string): { name: string; items: string[] } | undefined {
+  const text = input.trim();
+  const add = ADD_LIST.exec(text);
+  if (add) return { name: cap(add[2].replace(/[:.]+$/, '').trim()), items: splitItems(add[1]) };
+  const m = CMD_LIST.exec(text);
+  if (!m) return undefined;
+  let rest = m[1].trim(), name: string, items: string;
+  const colon = rest.indexOf(':');
+  const mit = /\s+(?:mit|:)\s+/i.exec(rest);
+  if (colon > 0) { name = rest.slice(0, colon); items = rest.slice(colon + 1); }
+  else if (mit) { name = rest.slice(0, mit.index); items = rest.slice(mit.index + mit[0].length); }
+  else { const sp = rest.search(/[\s,]/); name = sp > 0 ? rest.slice(0, sp) : rest; items = sp > 0 ? rest.slice(sp) : ''; }
+  return { name: cap(name.replace(/^(?:das|den|die)\s+/i, '').trim()), items: splitItems(items) };
+}
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 let seq = 0;
 export function interpret(segment: string, now = new Date()): CaptureItem {
+  const list = parseChecklist(segment);
+  if (list && list.name) {
+    return { id: `c${++seq}`, source: segment, kind: 'checklist', parsed: parseQuick('', now), title: list.name, list };
+  }
   let text = normalizeSpoken(segment);
   let forced: CaptureKind | undefined;
   const strip = (re: RegExp, k: CaptureKind) => { const m = re.exec(text); if (m && m[0].trim()) { forced = k; text = text.slice(m[0].length).trim(); } };
@@ -88,5 +116,16 @@ export function interpret(segment: string, now = new Date()): CaptureItem {
 }
 
 export function interpretAll(text: string, now = new Date()): CaptureItem[] {
-  return splitCapture(text).map((s) => interpret(s, now));
+  // „Checkliste Gym:“ gefolgt von einem Punkt pro Zeile → zu einer Zeile zusammenfassen (bis zur nächsten Leerzeile)
+  const lines = text.split('\n');
+  const merged: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (/:\s*$/.test(l) && parseChecklist(l.replace(/:\s*$/, ': x'))) {
+      const items: string[] = [];
+      while (i + 1 < lines.length && lines[i + 1].trim()) items.push(lines[++i].trim().replace(/^[-•*–]\s*/, ''));
+      merged.push(`${l.trim()} ${items.join(', ')}`);
+    } else merged.push(l);
+  }
+  return splitCapture(merged.join('\n')).map((s) => interpret(s, now));
 }

@@ -20,6 +20,7 @@ export const KIND_META: Record<NotificationKind, { label: string; icon: string; 
   event_upcoming: { label: 'Termin', icon: 'Calendar', color: 'bg-ios-red' },
   reminder: { label: 'Erinnerung', icon: 'BellRing', color: 'bg-ios-blue' },
   goal_overdue: { label: 'Ziel überfällig', icon: 'Hourglass', color: 'bg-ios-red' },
+  checklist: { label: 'Checkliste', icon: 'ListChecks', color: 'bg-ios-teal' },
 };
 
 export function NotificationsPage() {

@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie';
-import type { ActivityLog, CalendarEvent, Goal, NewsArticle, NewsSource, Note, NotificationItem, Routine, Task } from '@/types';
+import type { ActivityLog, CalendarEvent, Goal, NewsArticle, NewsSource, Note, NotificationItem, Routine, Task, Checklist } from '@/types';
 
 /**
  * Lokale IndexedDB-Datenbank. Alle persönlichen Daten bleiben auf dem Gerät.
@@ -15,6 +15,7 @@ export class CommandCenterDB extends Dexie {
   notifications!: Table<NotificationItem, string>;
   activity!: Table<ActivityLog, number>;
   notes!: Table<Note, string>;
+  checklists!: Table<Checklist, string>;
   syncmeta!: Table<SyncMeta, string>;
 
   constructor() {
@@ -32,6 +33,7 @@ export class CommandCenterDB extends Dexie {
     this.version(2).stores({ notes: 'id, updatedAt' });
     // Sync: Änderungszeit & „noch hochzuladen“ je Eintrag (Schlüssel „tabelle:id“), plus Konfiguration unter „#config“
     this.version(3).stores({ syncmeta: 'key, dirty' });
+    this.version(4).stores({ checklists: 'id, updatedAt' });
   }
 }
 
@@ -39,7 +41,7 @@ export interface SyncMeta { key: string; m: number; dirty: 0 | 1; deleted?: bool
 
 export const db = new CommandCenterDB();
 
-export const TABLES = ['goals', 'tasks', 'events', 'routines', 'articles', 'sources', 'notifications', 'activity', 'notes'] as const;
+export const TABLES = ['goals', 'tasks', 'events', 'routines', 'articles', 'sources', 'notifications', 'activity', 'notes', 'checklists'] as const;
 export type TableName = (typeof TABLES)[number];
 
 /** Bittet den Browser, den Speicher dauerhaft zu halten (verhindert automatisches Löschen). */

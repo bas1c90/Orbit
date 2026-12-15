@@ -14,6 +14,7 @@ import { db } from '@/db/db';
 import { clusterSummary } from '@/lib/news/summarize';
 import type { DashboardData } from './useDashboardData';
 import { UpdateNotice } from '@/features/shared/AppActions';
+import { progress } from '@/lib/checklists';
 import { useOpenCapture } from '@/features/capture/useOpenCapture';
 import { QuickNote } from '@/features/notes/QuickNote';
 import { splitNote } from '@/features/notes/notes';
@@ -56,7 +57,7 @@ export const QUICK: Record<QuickAction, { label: string; icon: string; color: st
 };
 
 export function Widget({ id, d }: { id: WidgetId; d: DashboardData }) {
-  const { openTask, openGoal, openEvent, openNote } = useEditors();
+  const { openTask, openGoal, openEvent, openNote, openChecklist } = useEditors();
   const nav = useNavigate();
   const settings = useSettings();
   const t = today();
@@ -67,10 +68,29 @@ export function Widget({ id, d }: { id: WidgetId; d: DashboardData }) {
       const ev = d.upcoming.filter((i) => i.kind === 'event' && i.date === t);
       const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
       const tasks = d.todayTasks.filter((x) => x.status !== 'done').slice(0, 4);
-      const nothing = !ev.length && !tasks.length;
+      const nothing = !ev.length && !tasks.length && !d.checklistsNow.length;
       const tomorrow = d.nextEvents.find((i) => i.date > t);
       return (
         <W title="Heute" icon="Sun" color="ios-yellow" to="/planung/kalender">
+          {d.checklistsNow.length > 0 && (
+            <ul className="space-y-1.5 px-3 pb-2">
+              {d.checklistsNow.map(({ list: c, reason }) => {
+                const p = progress(c);
+                return (
+                  <li key={c.id}>
+                    <button className="tap flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left" style={{ background: `color-mix(in srgb, var(--c-${c.color.replace('ios-', '')}) 14%, transparent)` }} onClick={() => openChecklist(c.id)}>
+                      <span className={clsx('grid h-8 w-8 shrink-0 place-items-center rounded-full text-white', tone(c.color).bg)}><Icon name={c.icon} size={17} /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[15px] font-semibold">{c.title}: alles dabei?</span>
+                        <span className="block truncate text-[12px] text-label2">{reason}</span>
+                      </span>
+                      <span className="shrink-0 text-[14px] font-semibold tabular-nums">{p.done}/{p.total}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
           {ev.length > 0 && (
             <ul className="pb-1">
               {ev.map((i) => {
@@ -252,6 +272,27 @@ export function Widget({ id, d }: { id: WidgetId; d: DashboardData }) {
         </W>
       );
     }
+    case 'checklists':
+      return (
+        <W title="Checklisten" icon="ListChecks" color="ios-teal" to="/planung/checklisten">
+          {d.checklists.length ? (
+            <ul className="pb-2">
+              {d.checklists.slice(0, 5).map((c) => {
+                const p = progress(c);
+                return (
+                  <li key={c.id}>
+                    <button className="row-tap flex w-full items-center gap-3 px-4 py-2 text-left" onClick={() => openChecklist(c.id)}>
+                      <Icon name={p.complete ? 'CheckCircle2' : c.icon} size={18} className={p.complete ? 'text-ios-green' : tone(c.color).text} />
+                      <span className="min-w-0 flex-1 truncate text-[15px]">{c.title}</span>
+                      <span className={clsx('text-[13px] tabular-nums', p.complete ? 'text-ios-green' : 'text-label3')}>{p.complete ? 'Fertig' : `${p.done}/${p.total}`}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : <Empty>Noch keine Checklisten. <Link to="/planung/checklisten" className="text-accent">Vorlagen ansehen</Link></Empty>}
+        </W>
+      );
     case 'news':
       return (
         <W title="News" icon="Newspaper" color="ios-purple" to="/news">

@@ -7,6 +7,7 @@ import { occurrences } from '@/lib/recurrence';
 import { EVENT_CATEGORY } from '@/lib/meta';
 import { isTodayTask, sortTasks } from '@/hooks/data';
 import { topStories } from '@/lib/news/rank';
+import { activeChecklists } from '@/lib/checklists';
 
 export function useDashboardData() {
   return useLiveQuery(async () => {
@@ -36,11 +37,13 @@ export function useDashboardData() {
       }
       nextEvents.push({ ...i, following, recurring: !!e?.recurrence });
     }
+    const checklists = (await db.checklists.toArray()).sort((a, b) => a.order - b.order);
+    const checklistsNow = activeChecklists(checklists, events, upcoming.filter((i) => i.kind === 'event' && i.date === t));
     const activeGoals = goals.filter((g) => g.status === 'active' || g.status === 'not_started');
     const milestones = activeGoals.flatMap((g) => g.milestones.filter((m) => !m.done && m.dueDate).map((m) => ({ m, g }))).sort((a, b) => a.m.dueDate!.localeCompare(b.m.dueDate!));
     const doneToday = todayTasks.filter((x) => x.status === 'done').length;
     return {
-      todayTasks, deadlines, upcoming, nextEvents, activeGoals, milestones, doneToday,
+      todayTasks, deadlines, upcoming, checklists, checklistsNow, nextEvents, activeGoals, milestones, doneToday,
       eventsToday: upcoming.filter((i) => i.date === t).length,
       notifications: notifications.sort((a, b) => b.at.localeCompare(a.at)),
       news: topStories(articles, 4),

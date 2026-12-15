@@ -37,7 +37,7 @@ export function SyncSettings() {
     <>
       <div className="mb-6 flex flex-col items-center px-4 pt-2 text-center">
         <span className="mb-3 grid h-16 w-16 place-items-center rounded-[18px] bg-gradient-to-br from-ios-teal to-ios-blue text-white"><Icon name="RefreshCw" size={30} /></span>
-        <p className="text-[15px] leading-snug text-label2">Handy und Laptop zeigen dieselben Aufgaben, Termine, Ziele, Notizen, Quellen und Einstellungen. Alles wird auf dem Gerät <b className="text-label">mit deinem Sync-Passwort verschlüsselt</b>, bevor es in deinen Cloudflare-Speicher geht.</p>
+        <p className="text-[15px] leading-snug text-label2">Handy und Laptop zeigen dieselben Aufgaben, Termine, Ziele, Checklisten, Notizen, Quellen und Einstellungen. Alles wird auf dem Gerät <b className="text-label">mit deinem Sync-Passwort verschlüsselt</b>, bevor es in deinen Cloudflare-Speicher geht.</p>
       </div>
 
       {st.enabled ? (
@@ -87,7 +87,7 @@ export function SyncSettings() {
       </List>
 
       <List header="Was wird abgeglichen?">
-        {[['CheckCircle2', 'Aufgaben, Termine, Ziele, Notizen'], ['Rss', 'Nachrichtenquellen und Interessen'], ['Palette', 'Design, Startseite und weitere Einstellungen'], ['Newspaper', 'Nicht: geladene Artikel – jedes Gerät lädt sie selbst']].map(([i, t]) => (
+        {[['CheckCircle2', 'Aufgaben, Termine, Ziele, Checklisten, Notizen'], ['Rss', 'Nachrichtenquellen und Interessen'], ['Palette', 'Design, Startseite und weitere Einstellungen'], ['Newspaper', 'Nicht: geladene Artikel – jedes Gerät lädt sie selbst']].map(([i, t]) => (
           <div key={t} className="flex items-center gap-3 px-4 py-2.5 text-[15px]"><Icon name={i} size={18} className="shrink-0 text-accent" />{t}</div>
         ))}
       </List>
