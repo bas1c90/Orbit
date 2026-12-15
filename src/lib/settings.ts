@@ -51,6 +51,8 @@ export interface Settings {
   defaultCalendarView: 'day' | 'week' | 'month';
   newsProxy: string; // eigener CORS-Proxy / Server-Endpunkt (nur bei newsProxyMode 'custom')
   newsProxyMode: 'default' | 'custom' | 'off';
+  syncUrlMode: 'default' | 'custom';
+  syncUrl: string; // eigener Sync-Server (nur bei syncUrlMode 'custom')
   newsAutoRefreshMinutes: number; // 0 = aus; nur während die App geöffnet ist
   onboarded: boolean;
 }
@@ -136,6 +138,8 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultCalendarView: 'month',
   newsProxy: '',
   newsProxyMode: 'default',
+  syncUrlMode: 'default',
+  syncUrl: '',
   newsAutoRefreshMinutes: 0,
   onboarded: false,
 };
@@ -170,7 +174,25 @@ export function setSettings(patch: Partial<Settings> | ((s: Settings) => Partial
   state = { ...state, ...p };
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* quota */ }
   listeners.forEach((l) => l());
+  changeHooks.forEach((h) => h(Object.keys(p) as (keyof Settings)[]));
 }
+
+/** Änderungen durch den Nutzer beobachten (z. B. für den Sync). */
+const changeHooks = new Set<(keys: (keyof Settings)[]) => void>();
+export function onSettingsChange(fn: (keys: (keyof Settings)[]) => void) { changeHooks.add(fn); return () => changeHooks.delete(fn); }
+
+/** Vom anderen Gerät übernommene Einstellungen anwenden – ohne erneut einen Sync auszulösen. */
+export function applyRemoteSettings(p: Partial<Settings>) {
+  state = { ...state, ...p };
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* quota */ }
+  listeners.forEach((l) => l());
+}
+
+/** Einstellungen, die zwischen Geräten abgeglichen werden (Sync-Adresse & gerätespezifisches bleiben lokal). */
+export const SYNCED_SETTINGS: (keyof Settings)[] = [
+  'name', 'theme', 'accent', 'reduceMotion', 'reduceTransparency', 'textSize', 'appName', 'appIcon', 'surface', 'radius', 'font',
+  'widgets', 'homeLayout', 'quickActions', 'interests', 'newsProxyMode', 'newsProxy', 'newsAutoRefreshMinutes', 'notifications', 'defaultPlanningView',
+];
 export function replaceSettings(s: Partial<Settings>) {
   state = { ...DEFAULT_SETTINGS, ...s };
   localStorage.setItem(KEY, JSON.stringify(state));

@@ -3,8 +3,10 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import './index.css';
 import { ensureHomeAtRoot } from './lib/history';
+import { initSync } from './lib/sync/engine';
 
 ensureHomeAtRoot();
+void initSync();
 
 // Service Worker für Offline-Betrieb & Installation (PWA)
 if ('serviceWorker' in navigator && import.meta.env.PROD) {

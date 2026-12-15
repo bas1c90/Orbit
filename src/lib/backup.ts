@@ -1,4 +1,5 @@
 import { db, TABLES } from '@/db/db';
+import { disconnectSync } from '@/lib/sync/engine';
 import { getSettings, replaceSettings, resetSettings } from './settings';
 
 export const BACKUP_FORMAT = 'personal-command-center-backup';
@@ -42,6 +43,8 @@ export async function importData(file: File, mode: 'replace' | 'merge'): Promise
 }
 
 export async function resetAll() {
+  // Zuerst Sync trennen – sonst würde das Löschen auf alle Geräte übertragen. Die Daten in der Cloud bleiben erhalten.
+  await disconnectSync();
   await db.transaction('rw', TABLES.map((t) => db.table(t)), async () => {
     for (const t of TABLES) await db.table(t).clear();
   });

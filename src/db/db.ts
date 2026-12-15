@@ -15,6 +15,7 @@ export class CommandCenterDB extends Dexie {
   notifications!: Table<NotificationItem, string>;
   activity!: Table<ActivityLog, number>;
   notes!: Table<Note, string>;
+  syncmeta!: Table<SyncMeta, string>;
 
   constructor() {
     super('personal-command-center');
@@ -29,8 +30,12 @@ export class CommandCenterDB extends Dexie {
       activity: '++id, date, type, refId',
     });
     this.version(2).stores({ notes: 'id, updatedAt' });
+    // Sync: Änderungszeit & „noch hochzuladen“ je Eintrag (Schlüssel „tabelle:id“), plus Konfiguration unter „#config“
+    this.version(3).stores({ syncmeta: 'key, dirty' });
   }
 }
+
+export interface SyncMeta { key: string; m: number; dirty: 0 | 1; deleted?: boolean; [k: string]: unknown }
 
 export const db = new CommandCenterDB();
 

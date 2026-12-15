@@ -16,6 +16,8 @@ import { formatDateTime } from '@/lib/date';
 import { uid } from '@/lib/id';
 import type { NotificationKind } from '@/types';
 import { AppIcon } from '@/components/ui/AppIcon';
+import { SyncSettings } from './SyncSettings';
+import { useSyncStatus } from '@/lib/sync/engine';
 import { ShortcutHelp } from '@/features/shared/Shortcuts';
 import { BGS, DEFAULT_APP_NAME, DEFAULT_ICON, PALETTES, SHAPES, type AppIconConfig } from '@/lib/brand';
 
@@ -27,7 +29,7 @@ const ACCENTS: { id: AccentColor; cls: string; label: string }[] = [
 
 const SECTIONS: Record<string, string> = {
   darstellung: 'Design & Symbol', startseite: 'Startseite', interessen: 'Interessen & News-Themen', news: 'News-Quellen & Abruf',
-  mitteilungen: 'Mitteilungen', ansichten: 'Standardansichten', daten: 'Daten & Sicherung', datenschutz: 'Datenschutz & Speicherung',
+  mitteilungen: 'Mitteilungen', ansichten: 'Standardansichten', daten: 'Daten & Sicherung', sync: 'Geräte-Sync', datenschutz: 'Datenschutz & Speicherung',
 };
 
 export function SettingsPage() {
@@ -43,6 +45,7 @@ export function SettingsPage() {
           {section === 'mitteilungen' && <NotificationSettings />}
           {section === 'ansichten' && <DefaultViews />}
           {section === 'daten' && <DataSettings />}
+          {section === 'sync' && <SyncSettings />}
           {section === 'datenschutz' && <Privacy />}
         </div>
       </Page>
@@ -53,6 +56,7 @@ export function SettingsPage() {
 
 function SettingsRoot() {
   const s = useSettings();
+  const sync = useSyncStatus();
   const [keys, setKeys] = useState(false);
   const nav = useNavigate();
   const go = (p: string) => () => nav(`/einstellungen/${p}`);
@@ -79,10 +83,11 @@ function SettingsRoot() {
         <Row icon="Rss" iconBg="ios-orange" title="Quellen & Abruf" chevron onClick={go('news')} />
       </List>
       <List header="Daten">
+        <Row icon="RefreshCw" iconBg="ios-teal" title="Geräte-Sync" value={sync.enabled ? (sync.state === 'error' ? 'Fehler' : 'An') : 'Aus'} chevron onClick={go('sync')} />
         <Row icon="HardDrive" iconBg="ios-gray" title="Daten & Sicherung" chevron onClick={go('daten')} />
         <Row icon="ShieldCheck" iconBg="ios-green" title="Datenschutz & Speicherung" chevron onClick={go('datenschutz')} />
       </List>
-      <p className="pb-6 text-center text-[13px] text-label3">{s.appName || 'Orbit'} · Version 1.2<br />Alle Daten bleiben auf diesem Gerät.</p>
+      <p className="pb-6 text-center text-[13px] text-label3">{s.appName || 'Orbit'} · Version 1.2<br />{sync.enabled ? 'Daten werden verschlüsselt zwischen deinen Geräten abgeglichen.' : 'Alle Daten bleiben auf diesem Gerät.'}</p>
     </Page>
   );
 }

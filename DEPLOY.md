@@ -39,3 +39,13 @@ Viele Nachrichtenseiten erlauben den direkten Abruf aus dem Browser nicht. Ein e
 - Übertragen/sichern: **Einstellungen → Daten → Exportieren**, auf dem anderen Gerät **Importieren**.
 - Auf dem iPhone: Die App regelmäßig benutzen oder ab und zu exportieren – iOS kann Daten von Web-Apps löschen,
   die lange nicht geöffnet wurden.
+
+## 5. Geräte-Sync (Handy ↔ Laptop)
+Die D1-Datenbank **orbit-sync** ist bereits in deinem Cloudflare-Konto angelegt. Es fehlt nur der Worker:
+1. Cloudflare → **Workers & Pages** → **Erstellen** → **Worker** → Name: `orbit-sync` → **Deploy**.
+2. **Code bearbeiten** → alles löschen → Inhalt von `worker/sync.js` einfügen → **Deploy**.
+3. Im Worker: **Einstellungen → Bindungen → Bindung hinzufügen → D1-Datenbank** → Variablenname `DB`, Datenbank `orbit-sync` → speichern.
+4. Test: `https://orbit-sync.DEIN-KONTO.workers.dev/` zeigt „Orbit-Sync läuft.“ (ohne Warnung).
+5. In Orbit auf jedem Gerät: **Einstellungen → Geräte-Sync** → dasselbe Sync-Passwort → **Verbinden**.
+
+Alles wird auf dem Gerät mit dem Sync-Passwort verschlüsselt (AES-256-GCM); der Worker speichert nur unlesbare Daten.
