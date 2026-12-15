@@ -2,7 +2,7 @@
  * Gratis-Spiele im Epic Games Store (offizielle Store-Schnittstelle, die auch die Epic-Website nutzt).
  * Abruf direkt oder über den eigenen News-Proxy.
  */
-import { fetchWithFallback } from '@/lib/news/service';
+import { fetchJson } from '@/lib/fetchJson';
 
 export interface FreeGame { id: string; title: string; image?: string; url: string; from?: string; until?: string; now: boolean }
 
@@ -12,8 +12,7 @@ const API = 'https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPr
 const offer = (p: any) => p?.[0]?.promotionalOffers?.find((o: any) => o?.discountSetting?.discountPercentage === 0) || p?.[0]?.promotionalOffers?.[0];
 
 export async function epicFreeGames(): Promise<FreeGame[]> {
-  const text = await fetchWithFallback(API, 20000);
-  let j: any; try { j = JSON.parse(text); } catch { throw new Error('Unerwartete Antwort von Epic'); }
+  const j: any = await fetchJson(API);
   const els: any[] = j?.data?.Catalog?.searchStore?.elements || [];
   const out: FreeGame[] = [];
   for (const e of els) {

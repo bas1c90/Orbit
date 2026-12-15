@@ -82,7 +82,7 @@ function FavRow({ s, compact }: { s: Awaited<ReturnType<typeof allSchedules>>[nu
 /** Lieblingsteams: nächste Spiele + letztes Ergebnis */
 export function FavoriteTeams({ compact, onManage }: { compact?: boolean; onManage: () => void }) {
   const { favoriteTeams } = useSettings();
-  const key = 'sports.fav.' + favoriteTeams.map((t) => `${t.league}:${t.id || t.name}`).join('|');
+  const key = 'sports.fav2.' + favoriteTeams.map((t) => `${t.league}:${t.id || t.name}`).join('|');
   const r = useRemote(key, () => allSchedules(favoriteTeams), 15, favoriteTeams.length > 0);
   // Gefundene Team-IDs merken, damit beim nächsten Mal die Teamliste nicht mehr geladen werden muss
   useEffect(() => {
@@ -118,7 +118,7 @@ export function FavoriteTeams({ compact, onManage }: { compact?: boolean; onMana
 /** Ergebnisse der letzten Tage je Liga, Top-Teams zuerst */
 export function LeagueResults({ onManage }: { onManage: () => void }) {
   const { sportsLeagues } = useSettings();
-  const r = useRemote('sports.res.' + sportsLeagues.join(','), () => allResults(sportsLeagues), 10, sportsLeagues.length > 0);
+  const r = useRemote('sports.res2.' + sportsLeagues.join(','), () => allResults(sportsLeagues), 10, sportsLeagues.length > 0);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const leagues = (r.data || []).filter((x) => x.games.length || x.error);
   return (

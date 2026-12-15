@@ -3,7 +3,7 @@
  * Abruf direkt oder – falls der Browser blockiert – über den eigenen News-Proxy (10 Min. Cache).
  * Alle Werte stammen 1:1 aus den Antworten; fehlt etwas, wird es weggelassen.
  */
-import { fetchWithFallback } from '@/lib/news/service';
+import { fetchJson, fetchJsonFirst } from '@/lib/fetchJson';
 import type { FavoriteTeam } from '@/lib/settings';
 
 export interface League { id: string; sport: string; league: string; label: string; short: string; soccer?: boolean; rankedOnly?: boolean; days: number; extra?: string }
@@ -29,10 +29,7 @@ export interface Game { id: string; league: string; date: string; state: 'pre' |
 const BASE = 'https://site.api.espn.com/apis/site/v2/sports';
 const ymd = (d: Date) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
 
-async function getJson(url: string): Promise<any> {
-  const text = await fetchWithFallback(url, 20000);
-  try { return JSON.parse(text); } catch { throw new Error('Unerwartete Antwort von ESPN'); }
-}
+const getJson = (url: string): Promise<any> => fetchJson(url); // eslint-disable-line @typescript-eslint/no-explicit-any
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 function side(c: any): Side {
@@ -80,7 +77,14 @@ export interface LeagueResults { league: string; games: Game[]; error?: string }
 /** Letzte Ergebnisse einer Liga (beendete und laufende Spiele), stärkste Paarungen zuerst. */
 export async function leagueResults(l: League): Promise<Game[]> {
   const to = new Date(); const from = new Date(Date.now() - l.days * 86400000);
-  const j = await getJson(`${BASE}/${l.sport}/${l.league}/scoreboard?dates=${ymd(from)}-${ymd(to)}&limit=300${l.extra || ''}`);
+  const base = `${BASE}/${l.sport}/${l.league}/scoreboard`;
+  // Zeitraum; falls abgelehnt: ohne limit, dann nur „gestern“, dann der Standard-Spieltag
+  const j = await fetchJsonFirst([
+    `${base}?dates=${ymd(from)}-${ymd(to)}${l.extra || ''}`,
+    `${base}?dates=${ymd(from)}-${ymd(to)}&limit=200${l.extra || ''}`,
+    `${base}?dates=${ymd(new Date(Date.now() - 86400000))}${l.extra || ''}`,
+    `${base}${l.extra ? '?' + l.extra.slice(1) : ''}`,
+  ]);
   let games = ((j?.events || []) as any[]).map((e) => game(e, l.id)).filter((g): g is Game => !!g && g.state !== 'pre');
   if (l.rankedOnly) games = games.filter((g) => g.home.rank || g.away.rank);
   const sc = (g: Game) => strength(g.home, l.soccer) + strength(g.away, l.soccer);
@@ -100,7 +104,8 @@ export interface TeamInfo { id: string; name: string; short: string; logo?: stri
 
 /** Alle Teams einer Liga (für die Auswahl von Lieblingsteams). */
 export async function leagueTeams(l: League): Promise<TeamInfo[]> {
-  const j = await getJson(`${BASE}/${l.sport}/${l.league}/teams?limit=1000${l.id === 'ncaaf' ? '&groups=80' : ''}`);
+  const g = l.id === 'ncaaf' ? '&groups=80' : '';
+  const j = await fetchJsonFirst([`${BASE}/${l.sport}/${l.league}/teams?limit=1000${g}`, `${BASE}/${l.sport}/${l.league}/teams${g ? '?' + g.slice(1) : ''}`]);
   const raw: any[] = j?.sports?.[0]?.leagues?.[0]?.teams || j?.teams || [];
   return raw.map((x) => x.team || x).map((t) => ({ id: String(t.id), name: t.displayName || t.name, short: t.abbreviation || t.shortDisplayName || '', logo: t.logos?.[0]?.href || t.logo }))
     .filter((t) => t.id && t.name).sort((a, b) => a.name.localeCompare(b.name, 'de'));

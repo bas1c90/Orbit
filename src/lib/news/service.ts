@@ -12,7 +12,7 @@ import { clusterArticles, normalizeUrl, scoreArticle } from './rank';
  * Proxy-Format: Enthält die URL "{url}", wird dieser Platzhalter ersetzt, sonst wird die
  * kodierte Feed-URL angehängt (z. B. "https://mein-server.example/feed?url=").
  */
-function proxied(url: string): string | null {
+export function proxied(url: string): string | null {
   const p = activeProxy(getSettings());
   if (!p) return null;
   return p.includes('{url}') ? p.replace('{url}', encodeURIComponent(url)) : p + encodeURIComponent(url);
