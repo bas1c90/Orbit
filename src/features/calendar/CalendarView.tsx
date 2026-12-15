@@ -164,7 +164,8 @@ function WeekGrid({ days, byDay, sel, onSel, onNew }: { days: string[]; byDay: M
   const act = useItemAction();
   const [now, setNow] = useState(new Date());
   useEffect(() => { const i = setInterval(() => setNow(new Date()), 60000); return () => clearInterval(i); }, []);
-  useEffect(() => { ref.current?.scrollTo({ top: HOUR * 7 }); }, []);
+  // etwas Luft, damit „07:00“ nicht unter der Ganztags-Zeile verschwindet
+  useEffect(() => { ref.current?.scrollTo({ top: HOUR * 7 - 12 }); }, []);
   const t = today();
   const single = days.length === 1;
   const nowMin = now.getHours() * 60 + now.getMinutes();

@@ -116,11 +116,11 @@ export function DateTimeField({ label, value, onChange, min }: { label: string; 
   const date = value.slice(0, 10), time = value.slice(11, 16) || '09:00';
   return (
     <FieldRow label={label} wrap nowrap>
-      <div className="ml-auto flex shrink-0 items-center gap-1.5">
+      <div className="ml-auto flex min-w-0 max-w-full items-center gap-1.5">
         <input type="date" value={date} min={min?.slice(0, 10)} aria-label={`${label} Datum`} onChange={(e) => e.target.value && onChange(`${e.target.value}T${time}`)}
-          className="rounded-lg bg-fill/15 px-2 py-1 text-[16px] text-label outline-none" />
+          className="min-w-0 rounded-lg bg-fill/15 px-2 py-1 text-[16px] text-label outline-none" />
         <input type="time" value={time} aria-label={`${label} Uhrzeit`} onChange={(e) => e.target.value && onChange(`${date}T${e.target.value}`)}
-          className="rounded-lg bg-fill/15 px-2 py-1 text-[16px] text-label outline-none" />
+          className="min-w-0 rounded-lg bg-fill/15 px-2 py-1 text-[16px] text-label outline-none" />
       </div>
     </FieldRow>
   );

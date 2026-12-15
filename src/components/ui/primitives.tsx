@@ -100,8 +100,8 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
     <div role="tablist" className={clsx('flex rounded-[9px] bg-fill/20 p-[2px]', className)}>
       {options.map((o) => (
         <button key={o.value} role="tab" aria-selected={value === o.value} type="button" onClick={() => onChange(o.value)}
-          className={clsx('flex-1 whitespace-nowrap rounded-[7px] px-2.5 font-medium transition-all duration-200',
-            size === 'sm' ? 'h-7 text-[13px]' : 'h-8 text-[14px]',
+          className={clsx('flex-1 whitespace-nowrap rounded-[7px] px-2.5 font-medium transition-all duration-200 max-[380px]:px-1.5',
+            size === 'sm' ? 'h-7 text-[13px]' : 'h-8 text-[14px] max-[380px]:text-[13px]',
             value === o.value ? 'bg-white text-black shadow-[0_3px_8px_rgba(0,0,0,.12)] dark:bg-[#636366] dark:text-white' : 'text-label')}>
           {o.label}
         </button>

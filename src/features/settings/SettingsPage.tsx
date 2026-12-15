@@ -94,7 +94,7 @@ function SettingsMenu({ active }: { active?: string }) {
         </div>
       </List>
       <List header="Personalisierung">
-        <Row left={<AppIcon className="h-[29px] w-[29px] shrink-0" />} title="Design & App-Symbol" value={s.theme === 'dark' ? 'Dunkel' : s.theme === 'light' ? 'Hell' : 'Automatisch'} chevron onClick={go('darstellung')} className={sel('darstellung')} />
+        <Row left={<AppIcon className="h-[29px] w-[29px] shrink-0" />} title="Design & App-Symbol" value={active ? undefined : s.theme === 'dark' ? 'Dunkel' : s.theme === 'light' ? 'Hell' : 'Automatisch'} chevron onClick={go('darstellung')} className={sel('darstellung')} />
         <Row icon="LayoutGrid" iconBg="ios-indigo" title="Startseite & Widgets" chevron onClick={go('startseite')} className={sel('startseite')} />
         <Row icon="PanelsTopLeft" iconBg="ios-teal" title="Standardansichten" chevron onClick={go('ansichten')} className={sel('ansichten')} />
         <Row icon="Bell" iconBg="ios-red" title="Mitteilungen" chevron onClick={go('mitteilungen')} className={sel('mitteilungen')} />

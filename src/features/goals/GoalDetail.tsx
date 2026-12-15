@@ -64,9 +64,9 @@ export function GoalDetail() {
   };
 
   return (
-    <Page title={goal.title} back={{ label: parent ? parent.title : 'Ziele', to: parent ? `/ziele/${parent.id}` : '/ziele' }} largeTitle={false}
+    <Page title={goal.title} back={{ label: parent ? parent.title : 'Ziele', to: parent ? `/ziele/${parent.id}` : '/ziele' }} largeTitle={false} wide
       actions={<><IconButton icon="Pencil" label="Bearbeiten" onClick={() => openGoal({ id: goal.id })} /><IconButton icon="Ellipsis" label="Mehr" onClick={menu} /></>}>
-      <div className="pt-4 md:grid md:grid-cols-[minmax(0,1fr)_320px] md:gap-6">
+      <div className="pt-4 md:grid md:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8 md:gap-6">
         <div>
           <div className="mb-5 flex items-start gap-4">
             <ProgressRing value={goal.progress} size={92} stroke={9} color={goal.status === 'completed' ? 'var(--c-green)' : tone(cat.color).hex}>

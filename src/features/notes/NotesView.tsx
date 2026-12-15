@@ -19,7 +19,7 @@ export function NotesView() {
   const pinned = list.filter((n) => n.pinned), rest = list.filter((n) => !n.pinned);
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
       <QuickNote className="mb-4" />
       {notes.length > 3 && (
         <label className="mb-4 flex h-10 items-center gap-2 rounded-[10px] bg-fill/15 px-3">

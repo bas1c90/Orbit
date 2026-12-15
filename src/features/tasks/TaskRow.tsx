@@ -57,7 +57,7 @@ export function TaskRow({ task, goal, compact, showCategory = true, swipe = true
           {task.recurrence && <Icon name="Repeat" size={12} aria-label="Wiederkehrend" />}
           {task.reminder && <Icon name="BellRing" size={12} aria-label="Erinnerung" />}
           {task.checklist.length > 0 && <span className="inline-flex items-center gap-1"><Icon name="ListChecks" size={12} />{checklistDone}/{task.checklist.length}</span>}
-          {goal && <span className="inline-flex max-w-[160px] items-center gap-1 truncate"><Icon name="Target" size={12} />{goal.title}</span>}
+          {goal && <span className="inline-flex max-w-[160px] items-center gap-1 truncate md:max-w-[320px]"><Icon name="Target" size={12} />{goal.title}</span>}
           {showCategory && !compact && <span className={tone(TASK_CATEGORY[task.category].color).text}>{TASK_CATEGORY[task.category].label}</span>}
           {task.status === 'in_progress' && <span className="text-ios-blue">In Arbeit</span>}
           {task.status === 'waiting' && <span className="text-ios-yellow">Wartet</span>}

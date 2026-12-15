@@ -25,7 +25,7 @@ export function PlanningPage() {
   const title = TITLE[view];
   const add = () => (view === 'tasks' ? openTask() : view === 'calendar' ? openEvent() : view === 'checklists' ? editChecklist() : openNote());
   return (
-    <Page title={title} wide={view !== 'notes'} actions={<><HeaderButtons /><IconButton icon="Plus" label="Neu" onClick={add} /></>}
+    <Page title={title} wide actions={<><HeaderButtons /><IconButton icon="Plus" label="Neu" onClick={add} /></>}
       toolbar={
         <nav className="grid grid-cols-4 gap-1 rounded-[10px] bg-fill/20 p-[2px] md:hidden" aria-label="Planung">
           {PLANNING_SUB.map((s) => (
