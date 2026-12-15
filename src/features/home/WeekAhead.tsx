@@ -47,7 +47,7 @@ export function WeekAhead({ t, events, tasks, onEvent }: { t: string; events: Ca
                 {/* Handy: kurze Titel · Laptop/Tablet: volle Titel mit Uhrzeit, bis zu 4 Einträge */}
                 {n.map((e, k) => (
                   <span key={e.key} title={`${e.ev && !e.ev.allDay ? `${fmtMin(e.ev.startMin!)} ` : ''}${e.title}`}
-                    className={clsx('rounded px-0.5 text-left text-[10px] leading-tight md:px-1.5 md:py-[3px] md:text-[12px] md:leading-snug', k >= 3 && 'hidden', k >= 3 && k < 4 && 'md:block', on ? 'bg-white/25 text-white' : 'text-label')}
+                    className={clsx('rounded px-0.5 text-center text-[10px] md:text-left leading-tight md:px-1.5 md:py-[3px] md:text-[12px] md:leading-snug', k >= 3 && 'hidden', k >= 3 && k < 4 && 'md:block', on ? 'bg-white/25 text-white' : 'text-label')}
                     style={on ? undefined : tint(e.color, e.task ? 18 : 28)}>
                     <span className="block truncate md:hidden">{short(e.title)}</span>
                     <span className="hidden md:block">
