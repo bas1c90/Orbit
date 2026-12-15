@@ -16,9 +16,14 @@ type SyncedTable = (typeof SYNCED_TABLES)[number];
 // Nur auf diesem Gerät relevante Felder der Nachrichtenquellen (Abrufstatus) – werden nicht abgeglichen
 const LOCAL_SOURCE_FIELDS = ['lastFetchedAt', 'lastError', 'lastErrorKind', 'lastCount'];
 const SETTINGS_KEY = 'settings:main';
+/**
+ * Version der abgeglichenen Datenarten. Erhöhen, sobald etwas Neues synchronisiert wird: Geräte holen dann einmal
+ * alles neu vom Server (ältere App-Versionen haben unbekannte Einträge übersprungen) und laden Fehlendes hoch.
+ */
+const SYNC_SCHEMA = 2;
 const CONFIG = '#config';
 
-interface Config { key: string; m: number; dirty: 0; space: string; token: string; idSalt: string; aesKey: CryptoKey; rev: number; connectedAt: number }
+interface Config { key: string; m: number; dirty: 0; space: string; token: string; idSalt: string; aesKey: CryptoKey; rev: number; connectedAt: number; schema?: number }
 export interface SyncStatus { enabled: boolean; state: 'off' | 'idle' | 'syncing' | 'error'; lastSync?: number; error?: string; pending: number }
 
 let cfg: Config | null = null;
@@ -63,6 +68,10 @@ function installHooks() {
     });
     table.hook('deleting', function (pk, _obj, tx) { track(tx as Tx, `${t}:${pk}`, true); });
   }
+  // Gespeicherte/favorisierte News-Artikel: nur das Merken wird abgeglichen (keine Abrufe, kein Aufräumen)
+  db.articles.hook('updating', function (mods, pk, _obj, tx) {
+    if ('saved' in (mods as object) || 'favorite' in (mods as object)) track(tx as Tx, `articles:${pk}`, false);
+  });
   onSettingsChange((keys) => {
     if (!cfg || !keys.some((k) => SYNCED_SETTINGS.includes(k))) return;
     void markDirty([{ k: SETTINGS_KEY, d: false }]);
@@ -94,6 +103,7 @@ async function call<T>(path: string, body: unknown): Promise<T> {
 const remoteId = (key: string) => sha256Hex(`${cfg!.idSalt}:${key}`).then((h) => h.slice(0, 40));
 const pickSettings = (s: Settings) => Object.fromEntries(SYNCED_SETTINGS.map((k) => [k, s[k]])) as Partial<Settings>;
 function stripLocal(t: string, v: Record<string, unknown>) {
+  if (t === 'articles') { const c = { ...v }; delete c.read; return c; }
   if (t !== 'sources') return v;
   const c = { ...v }; LOCAL_SOURCE_FIELDS.forEach((f) => delete c[f]); return c;
 }
@@ -168,7 +178,7 @@ async function pull(): Promise<number> {
 
 async function apply(list: { k: string; v: Record<string, unknown> | null; m: number; deleted: boolean }[]) {
   if (!list.length) return;
-  const tables = [...SYNCED_TABLES.map((t) => db.table(t)), db.syncmeta];
+  const tables = [...SYNCED_TABLES.map((t) => db.table(t)), db.articles, db.syncmeta];
   let settingsPatch: Partial<Settings> | null = null;
   await db.transaction('rw', tables, async (tx) => {
     (tx as Tx).__orbitSync = true;
@@ -185,8 +195,17 @@ async function apply(list: { k: string; v: Record<string, unknown> | null; m: nu
       if (r.k === SETTINGS_KEY) { if (r.v) settingsPatch = r.v as Partial<Settings>; }
       else {
         const [t, ...rest] = r.k.split(':');
-        if (!(SYNCED_TABLES as readonly string[]).includes(t)) continue;
         const id = rest.join(':');
+        if (t === 'articles') {
+          if (r.v) {
+            const cur = await db.articles.get(id);
+            if (cur) await db.articles.update(id, { saved: !!r.v.saved, favorite: !!r.v.favorite });
+            else if (r.v.saved || r.v.favorite) await db.articles.put({ ...r.v, read: false } as never);
+          }
+          await db.syncmeta.put({ key: r.k, m: r.m, dirty: 0, deleted: r.deleted });
+          continue;
+        }
+        if (!(SYNCED_TABLES as readonly string[]).includes(t)) continue; // unbekannt: Rev bleibt – nach einem Update holt SYNC_SCHEMA es nach
         if (r.deleted || !r.v) await db.table(t as SyncedTable).delete(id);
         else if (t === 'sources') {
           const cur = await db.sources.get(id);
@@ -221,7 +240,31 @@ export async function initSync() {
   const last = Number(localStorage.getItem('pcc.sync.last')) || undefined;
   if (!cfg) { setStatus({ enabled: false, state: 'off', lastSync: last }); return; }
   setStatus({ enabled: true, state: 'idle', lastSync: last });
+  if ((cfg.schema ?? 1) < SYNC_SCHEMA) {
+    // Neue Datenarten: einmal alles vom Server neu holen und lokal noch nicht Abgeglichenes hochladen
+    await markUntracked();
+    cfg.rev = 0; cfg.schema = SYNC_SCHEMA;
+    await db.syncmeta.update(CONFIG, { rev: 0, schema: SYNC_SCHEMA });
+  }
   void syncNow();
+}
+
+/** Alles, was noch keinen Abgleich-Eintrag hat, zum Hochladen vormerken (m = letzte Änderung). */
+async function markUntracked() {
+  const rows: SyncMeta[] = [];
+  const known = new Set((await db.syncmeta.toCollection().primaryKeys()) as string[]);
+  for (const t of SYNCED_TABLES) {
+    for (const r of await db.table(t).toArray()) {
+      const key = `${t}:${r.id}`;
+      if (!known.has(key)) rows.push({ key, m: Date.parse((r as { updatedAt?: string }).updatedAt || '') || Date.now(), dirty: 1 });
+    }
+  }
+  for (const a of await db.articles.filter((a) => a.saved || a.favorite).toArray()) {
+    const key = `articles:${a.id}`;
+    if (!known.has(key)) rows.push({ key, m: Date.parse(a.fetchedAt) || Date.now(), dirty: 1 });
+  }
+  if (!known.has(SETTINGS_KEY)) rows.push({ key: SETTINGS_KEY, m: Date.now(), dirty: 1 });
+  if (rows.length) await db.syncmeta.bulkPut(rows);
 }
 
 /**
@@ -232,7 +275,7 @@ export async function connectSync(passphrase: string): Promise<{ ok: boolean; er
   await initSync();
   const keys: SyncKeys = await deriveKeys(passphrase);
   const prev = cfg;
-  cfg = { key: CONFIG, m: 0, dirty: 0, space: keys.space, token: keys.token, idSalt: keys.idSalt, aesKey: keys.key, rev: 0, connectedAt: Date.now() };
+  cfg = { key: CONFIG, m: 0, dirty: 0, space: keys.space, token: keys.token, idSalt: keys.idSalt, aesKey: keys.key, rev: 0, connectedAt: Date.now(), schema: SYNC_SCHEMA };
   try {
     await call('/pull', { since: 0 }); // Verbindung & Passwort prüfen
   } catch (e) { cfg = prev; return { ok: false, error: (e as Error).message }; }
@@ -242,16 +285,7 @@ export async function connectSync(passphrase: string): Promise<{ ok: boolean; er
   let found = 0;
   try { found = await pull(); } catch (e) { setStatus({ state: 'error', error: (e as Error).message }); return { ok: false, error: (e as Error).message }; }
   // Was jetzt noch keinen Abgleich-Eintrag hat, ist lokal neuer oder nur hier vorhanden → hochladen
-  const rows: SyncMeta[] = [];
-  for (const t of SYNCED_TABLES) {
-    for (const r of await db.table(t).toArray()) {
-      const key = `${t}:${r.id}`;
-      if (await db.syncmeta.get(key)) continue;
-      rows.push({ key, m: Date.parse((r as { updatedAt?: string }).updatedAt || '') || Date.now(), dirty: 1 });
-    }
-  }
-  if (!(await db.syncmeta.get(SETTINGS_KEY))) rows.push({ key: SETTINGS_KEY, m: Date.now(), dirty: 1 });
-  await db.syncmeta.bulkPut(rows);
+  await markUntracked();
   await syncNow();
   return status.state === 'error' ? { ok: false, error: status.error } : { ok: true, found };
 }

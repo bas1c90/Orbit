@@ -198,7 +198,7 @@ export function applyRemoteSettings(p: Partial<Settings>) {
 /** Einstellungen, die zwischen Geräten abgeglichen werden (Sync-Adresse & gerätespezifisches bleiben lokal). */
 export const SYNCED_SETTINGS: (keyof Settings)[] = [
   'name', 'theme', 'accent', 'reduceMotion', 'reduceTransparency', 'textSize', 'appName', 'appIcon', 'surface', 'radius', 'font',
-  'widgets', 'homeLayout', 'quickActions', 'interests', 'newsProxyMode', 'newsProxy', 'newsAutoRefreshMinutes', 'notifications', 'defaultPlanningView',
+  'widgets', 'homeLayout', 'quickActions', 'interests', 'newsProxyMode', 'newsProxy', 'newsAutoRefreshMinutes', 'notifications', 'defaultPlanningView', 'defaultTaskView', 'defaultCalendarView',
 ];
 export function replaceSettings(s: Partial<Settings>) {
   state = { ...DEFAULT_SETTINGS, ...s };
