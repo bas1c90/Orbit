@@ -17,13 +17,16 @@ export function sortChecklists(l: Checklist[]) { return [...l].sort((a, b) => a.
 export function ChecklistCard({ c, onOpen, sub }: { c: Checklist; onOpen: () => void; sub?: string }) {
   const p = progress(c);
   return (
-    <button type="button" onClick={onOpen} className="card row-tap flex w-full items-center gap-3 p-3.5 text-left">
+    <button type="button" onClick={onOpen} className="card row-tap flex w-full min-w-0 items-center gap-3 p-3.5 text-left">
       <ProgressRing value={p.total ? (p.done / p.total) * 100 : 0} size={44} stroke={4} color={p.complete ? 'var(--c-green)' : `var(--c-${c.color.replace('ios-', '')})`}>
         <Icon name={p.complete ? 'Check' : c.icon} size={19} className={p.complete ? 'text-ios-green' : tone(c.color).text} strokeWidth={p.complete ? 3 : 2} />
       </ProgressRing>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[17px] font-semibold">{c.title}</span>
-        <span className="block truncate text-[13px] text-label3">{p.complete ? 'Alles dabei ✓' : `${p.done}/${p.total} abgehakt`}{sub ? ` · ${sub}` : ''}</span>
+        {/* Handy: eine gekürzte Zeile · Laptop: Auslöser vollständig in eigener Zeile */}
+        <span className="block truncate text-[13px] text-label3 md:hidden">{p.complete ? 'Alles dabei ✓' : `${p.done}/${p.total} abgehakt`}{sub ? ` · ${sub}` : ''}</span>
+        <span className="hidden text-[13px] text-label3 md:block">{p.complete ? 'Alles dabei ✓' : `${p.done}/${p.total} abgehakt`}</span>
+        {sub && <span className="hidden text-[13px] leading-snug text-label3 md:line-clamp-2">{sub}</span>}
       </span>
       <Icon name="ChevronRight" size={18} className="text-label3" />
     </button>
@@ -52,7 +55,7 @@ export function ChecklistsView() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
       {sorted.length === 0 && (
         <div className="py-8 text-center">
           <span className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-ios-teal text-white"><Icon name="ListChecks" size={28} /></span>
@@ -61,7 +64,7 @@ export function ChecklistsView() {
         </div>
       )}
       {sorted.length > 0 && (
-        <div className="grid gap-2.5 md:grid-cols-2">
+        <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
           {sorted.map((c) => <ChecklistCard key={c.id} c={c} sub={describeTrigger(c) || undefined} onOpen={() => openChecklist(c.id)} />)}
         </div>
       )}

@@ -37,17 +37,21 @@ export function SettingsPage() {
   const { section } = useParams();
   if (section && SECTIONS[section]) {
     return (
-      <Page title={SECTIONS[section]} back={{ label: 'Einstellungen', to: '/einstellungen' }} largeTitle={false}>
-        <div className="pt-4">
-          {section === 'darstellung' && <Appearance />}
-          {section === 'startseite' && <HomeSettings />}
-          {section === 'interessen' && <Interests />}
-          {section === 'news' && <NewsSettings />}
-          {section === 'mitteilungen' && <NotificationSettings />}
-          {section === 'ansichten' && <DefaultViews />}
-          {section === 'daten' && <DataSettings />}
-          {section === 'sync' && <SyncSettings />}
-          {section === 'datenschutz' && <Privacy />}
+      // Laptop: Einstellungs-Menü bleibt links stehen (wie am iPad), daher kein Zurück-Knopf
+      <Page title={SECTIONS[section]} back={{ label: 'Einstellungen', to: '/einstellungen', mobileOnly: 'lg' }} largeTitle={false} wide>
+        <div className="pt-4 lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start lg:gap-8">
+          <nav aria-label="Einstellungen" className="hidden lg:sticky lg:top-16 lg:block"><SettingsMenu active={section} /></nav>
+          <div className="mx-auto w-full max-w-3xl lg:mx-0">
+            {section === 'darstellung' && <Appearance />}
+            {section === 'startseite' && <HomeSettings />}
+            {section === 'interessen' && <Interests />}
+            {section === 'news' && <NewsSettings />}
+            {section === 'mitteilungen' && <NotificationSettings />}
+            {section === 'ansichten' && <DefaultViews />}
+            {section === 'daten' && <DataSettings />}
+            {section === 'sync' && <SyncSettings />}
+            {section === 'datenschutz' && <Privacy />}
+          </div>
         </div>
       </Page>
     );
@@ -58,14 +62,28 @@ export function SettingsPage() {
 function SettingsRoot() {
   const s = useSettings();
   const sync = useSyncStatus();
+  return (
+    <Page title="Einstellungen" back={{ label: 'Zurück', mobileOnly: true }} wide>
+      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-8">
+        <SettingsMenu />
+      </div>
+      <p className="pb-6 text-center text-[13px] text-label3">{s.appName || 'Orbit'} · Version 1.3<br />{sync.enabled ? 'Daten werden verschlüsselt zwischen deinen Geräten abgeglichen.' : 'Alle Daten bleiben auf diesem Gerät.'}</p>
+    </Page>
+  );
+}
+
+/** Menü der Einstellungen: auf der Startseite zweispaltig, auf Unterseiten (Laptop) als Seitenleiste mit markiertem Bereich. */
+function SettingsMenu({ active }: { active?: string }) {
+  const s = useSettings();
+  const sync = useSyncStatus();
   const upd = useAppUpdate();
   const { toast } = useFeedback();
   const [keys, setKeys] = useState(false);
   const nav = useNavigate();
-  const go = (p: string) => () => nav(`/einstellungen/${p}`);
+  const go = (p: string) => () => nav(`/einstellungen/${p}`, { replace: !!active });
+  const sel = (p: string) => (active === p ? '!bg-accent/15' : undefined);
   return (
-    <Page title="Einstellungen" back={{ label: 'Zurück', mobileOnly: true }} wide>
-      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-8">
+    <>
       <div>
       <List>
         <div className="flex items-center gap-4 px-4 py-3">
@@ -76,23 +94,23 @@ function SettingsRoot() {
         </div>
       </List>
       <List header="Personalisierung">
-        <Row left={<AppIcon className="h-[29px] w-[29px] shrink-0" />} title="Design & App-Symbol" value={s.theme === 'dark' ? 'Dunkel' : s.theme === 'light' ? 'Hell' : 'Automatisch'} chevron onClick={go('darstellung')} />
-        <Row icon="LayoutGrid" iconBg="ios-indigo" title="Startseite & Widgets" chevron onClick={go('startseite')} />
-        <Row icon="PanelsTopLeft" iconBg="ios-teal" title="Standardansichten" chevron onClick={go('ansichten')} />
-        <Row icon="Bell" iconBg="ios-red" title="Mitteilungen" chevron onClick={go('mitteilungen')} />
+        <Row left={<AppIcon className="h-[29px] w-[29px] shrink-0" />} title="Design & App-Symbol" value={s.theme === 'dark' ? 'Dunkel' : s.theme === 'light' ? 'Hell' : 'Automatisch'} chevron onClick={go('darstellung')} className={sel('darstellung')} />
+        <Row icon="LayoutGrid" iconBg="ios-indigo" title="Startseite & Widgets" chevron onClick={go('startseite')} className={sel('startseite')} />
+        <Row icon="PanelsTopLeft" iconBg="ios-teal" title="Standardansichten" chevron onClick={go('ansichten')} className={sel('ansichten')} />
+        <Row icon="Bell" iconBg="ios-red" title="Mitteilungen" chevron onClick={go('mitteilungen')} className={sel('mitteilungen')} />
         <Row icon="Keyboard" iconBg="ios-gray" title="Tastaturkürzel" chevron onClick={() => setKeys(true)} className="hidden [@media(pointer:fine)]:flex" />
       </List>
       <ShortcutHelp open={keys} onClose={() => setKeys(false)} />
       </div>
       <div>
       <List header="News">
-        <Row icon="Sparkles" iconBg="ios-purple" title="Interessen & Themen" value={s.interests.filter((i) => i.enabled).length} chevron onClick={go('interessen')} />
-        <Row icon="Rss" iconBg="ios-orange" title="Quellen & Abruf" chevron onClick={go('news')} />
+        <Row icon="Sparkles" iconBg="ios-purple" title="Interessen & Themen" value={s.interests.filter((i) => i.enabled).length} chevron onClick={go('interessen')} className={sel('interessen')} />
+        <Row icon="Rss" iconBg="ios-orange" title="Quellen & Abruf" chevron onClick={go('news')} className={sel('news')} />
       </List>
       <List header="Daten">
-        <Row icon="RefreshCw" iconBg="ios-teal" title="Geräte-Sync" value={sync.enabled ? (sync.state === 'error' ? 'Fehler' : 'An') : 'Aus'} chevron onClick={go('sync')} />
-        <Row icon="HardDrive" iconBg="ios-gray" title="Daten & Sicherung" chevron onClick={go('daten')} />
-        <Row icon="ShieldCheck" iconBg="ios-green" title="Datenschutz & Speicherung" chevron onClick={go('datenschutz')} />
+        <Row icon="RefreshCw" iconBg="ios-teal" title="Geräte-Sync" value={sync.enabled ? (sync.state === 'error' ? 'Fehler' : 'An') : 'Aus'} chevron onClick={go('sync')} className={sel('sync')} />
+        <Row icon="HardDrive" iconBg="ios-gray" title="Daten & Sicherung" chevron onClick={go('daten')} className={sel('daten')} />
+        <Row icon="ShieldCheck" iconBg="ios-green" title="Datenschutz & Speicherung" chevron onClick={go('datenschutz')} className={sel('datenschutz')} />
       </List>
       <List header="App" footer={`Updates werden automatisch geladen und erst übernommen, wenn du „Aktualisieren“ tippst. Stand dieser Version: ${formatDateTime(__BUILD_DATE__)}`}>
         {upd.available
@@ -101,9 +119,7 @@ function SettingsRoot() {
               onClick={async () => { if (upd.checking) return; if (!upd.supported) { toast('Updates gibt es nur in der installierten bzw. veröffentlichten App'); return; } toast((await checkForUpdate()) ? 'Neue Version gefunden' : 'Du hast die neueste Version', { icon: 'CheckCircle2' }); }} />}
       </List>
       </div>
-      </div>
-      <p className="pb-6 text-center text-[13px] text-label3">{s.appName || 'Orbit'} · Version 1.3<br />{sync.enabled ? 'Daten werden verschlüsselt zwischen deinen Geräten abgeglichen.' : 'Alle Daten bleiben auf diesem Gerät.'}</p>
-    </Page>
+    </>
   );
 }
 
@@ -487,7 +503,7 @@ function Privacy() {
         <ul className="list-disc space-y-1.5 pl-5 text-label2">
           <li>Alle persönlichen Daten (Ziele, Aufgaben, Termine, Notizen) liegen ausschließlich in der IndexedDB dieses Browsers.</li>
           <li>Kleine Einstellungen (Theme, Widgets, Interessen) liegen im LocalStorage.</li>
-          <li>Es gibt keinen Server, kein Konto, kein Tracking, keine Analyse-Tools und keine Werbung.</li>
+          <li>Es gibt kein Konto, kein Tracking, keine Analyse-Tools und keine Werbung. Nur wenn du den Geräte-Sync einschaltest, werden deine Daten Ende-zu-Ende-verschlüsselt über deinen eigenen Sync-Server abgeglichen – lesen kann er sie nicht.</li>
           <li>Externe Verbindungen entstehen nur beim Abruf von News-Feeds, die du selbst hinzugefügt hast – dabei wird ausschließlich die Feed-URL angefragt. Quellen werden bei jedem Artikel angezeigt.</li>
           <li>Beim Öffnen eines Original-Artikels verlässt du die App; es gelten die Datenschutzbestimmungen der jeweiligen Website.</li>
           <li>Du kannst alle Daten jederzeit exportieren, importieren und vollständig löschen.</li>

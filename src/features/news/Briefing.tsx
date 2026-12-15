@@ -89,7 +89,10 @@ export function Briefing({ articles, onOpen, onRefresh }: { articles: NewsArticl
   const now = new Date();
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
+      {/* Laptop: links Überblick + Top 5, rechts die Themen – Handy unverändert untereinander */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
+      <div>
       <div className="mb-4 rounded-card bg-gradient-to-br from-accent/25 to-accent/5 p-4">
         <p className="text-[13px] font-medium uppercase tracking-wide text-accent">Dein Überblick{name ? `, ${name}` : ''}</p>
         <p className="mt-0.5 text-[22px] font-bold leading-tight">{now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
@@ -109,7 +112,9 @@ export function Briefing({ articles, onOpen, onRefresh }: { articles: NewsArticl
       <div className="card mb-6 divide-y divide-sep/20 overflow-hidden dark:divide-sep/40">
         {top.map((s, i) => <div key={s.article.id} id={`story-${s.article.id}`} className="scroll-mt-28"><StoryCard story={s} rank={i + 1} interests={interests} onOpen={onOpen} /></div>)}
       </div>
+      </div>
 
+      <div>
       {byTopic.map(({ i, list }) => (
         <section key={i.id} className="mb-6">
           <h2 className="mb-1.5 flex items-center gap-1.5 px-1 text-[15px] font-semibold"><Icon name="Hash" size={15} className="text-accent" />{i.label}</h2>
@@ -118,6 +123,8 @@ export function Briefing({ articles, onOpen, onRefresh }: { articles: NewsArticl
           </div>
         </section>
       ))}
+      </div>
+      </div>
 
       <p className="mb-4 flex items-start gap-1.5 px-1 text-[12px] leading-snug text-label3">
         <Icon name="Info" size={13} className="mt-px shrink-0" />

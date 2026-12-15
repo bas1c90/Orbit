@@ -177,7 +177,7 @@ export function NewsPage() {
           <AccessNotice sources={data.sources} />
           <Segmented<Tab> className="mb-3 md:max-w-md" value={tab} onChange={setTab}
             options={[{ value: 'brief', label: 'Überblick' }, { value: 'weekly', label: 'Woche' }, { value: 'all', label: 'Alle' }, { value: 'saved', label: 'Gemerkt' }]} />
-          <div className="-mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 scrollbar-none md:mx-0 md:flex-wrap md:px-0">
+          <div className="-mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 scrollbar-none md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
             <button onClick={() => setTopic('')} className={clsx('tap h-8 shrink-0 rounded-full px-3 text-[13px] font-medium', !topic ? 'bg-label text-bg' : 'bg-card')}>Alle Themen</button>
             {enabledTopics.map((i) => (
               <button key={i.id} onClick={() => setTopic(topic === i.id ? '' : i.id)} className={clsx('tap h-8 shrink-0 rounded-full px-3 text-[13px] font-medium', topic === i.id ? 'bg-label text-bg' : 'bg-card')}>{i.label}</button>
