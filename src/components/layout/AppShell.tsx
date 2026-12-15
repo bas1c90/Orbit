@@ -9,7 +9,8 @@ import { db } from '@/db/db';
 import { useSettings } from '@/lib/settings';
 import { useAppNav } from '@/lib/history';
 import type { MouseEvent } from 'react';
-import { UpdateBanner, useManualSync } from '@/features/shared/AppActions';
+import { useManualSync } from '@/features/shared/AppActions';
+import { useAppUpdate } from '@/lib/pwa';
 
 /** Tab-Links: kein Stapeln im Verlauf, Home springt an den Anfang zurück. */
 function useTabClick() {
@@ -17,8 +18,10 @@ function useTabClick() {
   return (to: string) => (e: MouseEvent) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); goTab(to); };
 }
 
+/** Ungelesene Mitteilungen – eine bereitstehende neue App-Version zählt mit. */
 function useUnread() {
-  return useLiveQuery(() => db.notifications.filter((n) => !n.read && !n.dismissed).count(), [], 0);
+  const { available } = useAppUpdate();
+  return useLiveQuery(() => db.notifications.filter((n) => !n.read && !n.dismissed).count(), [], 0) + (available ? 1 : 0);
 }
 
 function Sidebar() {
@@ -115,7 +118,6 @@ export function AppShell() {
         <Outlet />
       </main>
       <TabBar />
-      <UpdateBanner />
     </div>
   );
 }

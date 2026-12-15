@@ -1,3 +1,5 @@
+import { UpdateNotice } from '@/features/shared/AppActions';
+import { useAppUpdate } from '@/lib/pwa';
 import clsx from 'clsx';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
@@ -25,6 +27,7 @@ export function NotificationsPage() {
   const items = useLiveQuery(() => db.notifications.filter((n) => !n.dismissed).toArray(), [], undefined);
   const list = (items || []).sort((a, b) => Number(a.read) - Number(b.read) || b.at.localeCompare(a.at));
   const unread = list.filter((n) => !n.read);
+  const { available } = useAppUpdate();
   return (
     <Page title="Mitteilungen" back={{ label: 'Zurück' }}
       actions={<Button size="sm" variant="plain" onClick={() => nav('/einstellungen/mitteilungen')}>Anpassen</Button>}>
@@ -33,7 +36,8 @@ export function NotificationsPage() {
           <button className="text-accent" onClick={() => db.notifications.bulkUpdate(unread.map((n) => ({ key: n.id, changes: { read: true } })))}>Alle gelesen</button>
         </div>
       )}
-      {!items ? <div className="py-20 text-center text-label3">Lade …</div> : list.length === 0 ? (
+      {available && <div className="mb-2"><UpdateNotice /></div>}
+      {!items ? <div className="py-20 text-center text-label3">Lade …</div> : list.length === 0 ? (available ? null :
         <EmptyState icon="BellOff" title="Keine Mitteilungen" text="Hier erscheinen Deadlines, überfällige Aufgaben, Termine, Meilensteine und Erinnerungen." />
       ) : (
         <ul className="space-y-2">

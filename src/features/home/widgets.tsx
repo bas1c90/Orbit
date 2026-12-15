@@ -13,6 +13,7 @@ import { useSettings } from '@/lib/settings';
 import { db } from '@/db/db';
 import { clusterSummary } from '@/lib/news/summarize';
 import type { DashboardData } from './useDashboardData';
+import { UpdateNotice } from '@/features/shared/AppActions';
 import { useOpenCapture } from '@/features/capture/useOpenCapture';
 import { QuickNote } from '@/features/notes/QuickNote';
 import { splitNote } from '@/features/notes/notes';
@@ -273,6 +274,7 @@ export function Widget({ id, d }: { id: WidgetId; d: DashboardData }) {
       const list = d.notifications.filter((n) => !n.read).slice(0, 3);
       return (
         <W title="Mitteilungen" icon="Bell" color="ios-red" to="/benachrichtigungen">
+          <UpdateNotice compact />
           {list.length ? (
             <ul className="pb-2">
               {list.map((n) => (
