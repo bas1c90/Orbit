@@ -64,7 +64,9 @@ function SettingsRoot() {
   const nav = useNavigate();
   const go = (p: string) => () => nav(`/einstellungen/${p}`);
   return (
-    <Page title="Einstellungen" back={{ label: 'Zurück' }}>
+    <Page title="Einstellungen" back={{ label: 'Zurück', mobileOnly: true }} wide>
+      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-8">
+      <div>
       <List>
         <div className="flex items-center gap-4 px-4 py-3">
           <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-gradient-to-br from-ios-blue to-ios-purple text-[22px] font-semibold text-white">
@@ -81,6 +83,8 @@ function SettingsRoot() {
         <Row icon="Keyboard" iconBg="ios-gray" title="Tastaturkürzel" chevron onClick={() => setKeys(true)} className="hidden [@media(pointer:fine)]:flex" />
       </List>
       <ShortcutHelp open={keys} onClose={() => setKeys(false)} />
+      </div>
+      <div>
       <List header="News">
         <Row icon="Sparkles" iconBg="ios-purple" title="Interessen & Themen" value={s.interests.filter((i) => i.enabled).length} chevron onClick={go('interessen')} />
         <Row icon="Rss" iconBg="ios-orange" title="Quellen & Abruf" chevron onClick={go('news')} />
@@ -96,6 +100,8 @@ function SettingsRoot() {
           : <Row icon="Download" iconBg="ios-blue" title={upd.checking ? 'Suche nach Updates …' : 'Nach Updates suchen'}
               onClick={async () => { if (upd.checking) return; if (!upd.supported) { toast('Updates gibt es nur in der installierten bzw. veröffentlichten App'); return; } toast((await checkForUpdate()) ? 'Neue Version gefunden' : 'Du hast die neueste Version', { icon: 'CheckCircle2' }); }} />}
       </List>
+      </div>
+      </div>
       <p className="pb-6 text-center text-[13px] text-label3">{s.appName || 'Orbit'} · Version 1.3<br />{sync.enabled ? 'Daten werden verschlüsselt zwischen deinen Geräten abgeglichen.' : 'Alle Daten bleiben auf diesem Gerät.'}</p>
     </Page>
   );

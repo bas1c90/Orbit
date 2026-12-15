@@ -30,7 +30,7 @@ export function NotificationsPage() {
   const unread = list.filter((n) => !n.read);
   const { available } = useAppUpdate();
   return (
-    <Page title="Mitteilungen" back={{ label: 'Zurück' }}
+    <Page title="Mitteilungen" back={{ label: 'Zurück', mobileOnly: true }}
       actions={<Button size="sm" variant="plain" onClick={() => nav('/einstellungen/mitteilungen')}>Anpassen</Button>}>
       {unread.length > 0 && (
         <div className="mb-3 flex justify-end gap-4 text-[15px]">

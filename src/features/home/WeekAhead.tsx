@@ -33,22 +33,34 @@ export function WeekAhead({ t, events, tasks, onEvent }: { t: string; events: Ca
 
   return (
     <div className="border-t border-sep/20 pb-1.5 dark:border-sep/40">
-      <div className="grid grid-cols-7 items-start gap-1 px-3 pb-1 pt-2.5" role="tablist" aria-label="Nächste 7 Tage">
+      <div className="grid grid-cols-7 items-start gap-1 px-3 pb-1 pt-2.5 md:items-stretch md:gap-1.5" role="tablist" aria-label="Nächste 7 Tage">
         {dates.map((d) => {
           const n = entries.filter((e) => e.date === d);
           const on = d === sel;
           return (
             <button key={d} role="tab" aria-selected={on} aria-label={`${dayName(t, d)}: ${n.length ? n.map((e) => e.title).join(', ') : 'nichts geplant'}`}
               onClick={() => setSel(on ? null : d)}
-              className={clsx('tap flex min-w-0 flex-col items-center rounded-xl pb-1.5 pt-1', on ? 'bg-accent text-white' : n.length ? 'text-label' : 'text-label3')}>
+              className={clsx('tap flex min-w-0 flex-col items-center rounded-xl pb-1.5 pt-1 md:min-h-[92px] md:pb-2', on ? 'bg-accent text-white' : n.length ? 'text-label' : 'text-label3')}>
               <span className="text-[11px] font-medium uppercase opacity-80">{parseDate(d).toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '')}</span>
               <span className="text-[16px] font-semibold tabular-nums">{parseDate(d).getDate()}</span>
               <span className="mt-1 flex w-full flex-col gap-0.5 px-0.5" aria-hidden>
-                {n.slice(0, 3).map((e) => (
-                  <span key={e.key} className={clsx('truncate rounded px-0.5 text-left text-[10px] leading-tight', on ? 'bg-white/25 text-white' : 'text-label')}
-                    style={on ? undefined : tint(e.color, e.task ? 18 : 28)}>{short(e.title)}</span>
+                {/* Handy: kurze Titel · Laptop/Tablet: volle Titel mit Uhrzeit, bis zu 4 Einträge */}
+                {n.map((e, k) => (
+                  <span key={e.key} title={`${e.ev && !e.ev.allDay ? `${fmtMin(e.ev.startMin!)} ` : ''}${e.title}`}
+                    className={clsx('rounded px-0.5 text-left text-[10px] leading-tight md:px-1.5 md:py-[3px] md:text-[12px] md:leading-snug', k >= 3 && 'hidden', k >= 3 && k < 4 && 'md:block', on ? 'bg-white/25 text-white' : 'text-label')}
+                    style={on ? undefined : tint(e.color, e.task ? 18 : 28)}>
+                    <span className="block truncate md:hidden">{short(e.title)}</span>
+                    <span className="hidden md:block">
+                      {(e.task || (e.ev && !e.ev.allDay)) && (
+                        <span className={clsx('flex items-center gap-1 text-[11px] tabular-nums', on ? 'text-white/80' : 'text-label2')}>
+                          {e.task ? <><Icon name="Circle" size={9} strokeWidth={3} />Aufgabe</> : fmtMin(e.ev!.startMin!)}
+                        </span>
+                      )}
+                      <span className="line-clamp-2 break-words [hyphens:auto]" lang="de">{e.title}</span>
+                    </span>
+                  </span>
                 ))}
-                {n.length > 3 && <span className="text-center text-[10px] opacity-70">+{n.length - 3}</span>}
+                {n.length > 3 && <span className={clsx('text-center text-[10px] opacity-70 md:text-[12px]', n.length <= 4 && 'md:hidden')}><span className="md:hidden">+{n.length - 3}</span><span className="hidden md:inline">+{n.length - 4} weitere</span></span>}
               </span>
             </button>
           );

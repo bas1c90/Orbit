@@ -9,7 +9,7 @@ import { Icon } from '@/components/ui/Icon';
  * durchscheinenden Navigationsleiste.
  */
 export function Page({ title, subtitle, actions, back, children, wide, toolbar, largeTitle = true }: {
-  title: string; subtitle?: ReactNode; actions?: ReactNode; back?: { label: string; to?: string }; children: ReactNode; wide?: boolean; toolbar?: ReactNode; largeTitle?: boolean;
+  title: string; subtitle?: ReactNode; actions?: ReactNode; back?: { label: string; to?: string; mobileOnly?: boolean }; children: ReactNode; wide?: boolean; toolbar?: ReactNode; largeTitle?: boolean;
 }) {
   const [scrolled, setScrolled] = useState(false);
   const [atTop, setAtTop] = useState(true);
@@ -41,7 +41,7 @@ export function Page({ title, subtitle, actions, back, children, wide, toolbar, 
           <div className="flex min-w-0 items-center">
             {back && (
               <button type="button" onClick={() => goBack(back.to)} aria-label={`Zurück zu ${back.label}`}
-                className="tap flex h-11 min-w-0 max-w-full items-center text-[17px] text-accent">
+                className={clsx('tap flex h-11 min-w-0 max-w-full items-center text-[17px] text-accent', back.mobileOnly && 'md:hidden')}>
                 <Icon name="ChevronLeft" size={28} strokeWidth={2.2} className="-ml-1 -mr-0.5 shrink-0" />
                 {backText && <span className="truncate">{backText}</span>}
               </button>
