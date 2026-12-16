@@ -18,25 +18,37 @@ export function normalizeUrl(u: string): string {
   } catch { return u; }
 }
 
+const L = 'a-z0-9äöüß';
+const wordRe = new Map<string, RegExp>();
+/** Kurze Stichwörter (NFL, DAX, EZB …) nur als ganzes Wort – sonst steckt „nfl“ in „Inflation“. */
+function has(text: string, key: string) {
+  if (key.length > 4 || !/^[a-z0-9äöüß]+$/.test(key)) return text.includes(key);
+  let re = wordRe.get(key);
+  if (!re) { re = new RegExp(`(?<![${L}])${key}(?![${L}])`); wordRe.set(key, re); }
+  return re.test(text);
+}
+
 /** Ordnet Interessen über Schlüsselwörter und die Themen der Quelle zu und berechnet eine Relevanz 0–100. */
 export function scoreArticle(title: string, summary: string, sourceTopics: string[], interests: Interest[], publishedAt?: string): { topics: string[]; relevance: number } {
   const t = ` ${title.toLowerCase()} `;
   const s = ` ${summary.toLowerCase()} `;
-  const topics: string[] = [];
+  const found: { id: string; w: number }[] = [];
   let score = 0;
   for (const i of interests) {
     if (!i.enabled) continue;
     let hits = 0;
     for (const k of i.keywords) {
       const key = k.toLowerCase();
-      if (t.includes(key)) hits += 3; else if (s.includes(key)) hits += 1;
+      if (has(t, key)) hits += 3; else if (has(s, key)) hits += 1;
     }
     const fromSource = sourceTopics.includes(i.id);
     if (hits > 0 || fromSource) {
-      topics.push(i.id);
+      found.push({ id: i.id, w: hits + (fromSource ? 2 : 0) });
       score += (Math.min(hits, 9) * 5 + (fromSource ? 15 : 0)) * (i.weight || 1);
     }
   }
+  // Hauptthema = stärkster Treffer (Titel zählt dreifach), nicht die Reihenfolge der Interessen
+  const topics = found.sort((a, b) => b.w - a.w).map((f) => f.id);
   // Aktualität: frische Meldungen höher gewichten
   if (publishedAt) {
     const hours = (Date.now() - new Date(publishedAt).getTime()) / 3600000;

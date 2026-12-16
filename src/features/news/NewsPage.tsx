@@ -5,13 +5,13 @@ import { useSearchParams } from 'react-router-dom';
 import { db } from '@/db/db';
 import { Page } from '@/components/layout/Page';
 import { Badge, Button, EmptyState, IconButton, Segmented } from '@/components/ui/primitives';
+import { Sheet } from '@/components/ui/Sheet';
 import { Icon } from '@/components/ui/Icon';
 import { useFeedback } from '@/components/ui/feedback';
 import { HeaderButtons } from '@/features/shared/HeaderButtons';
-import { refreshAll } from '@/lib/news/service';
-import { topStories } from '@/lib/news/rank';
+import { refreshAll, rescoreAll } from '@/lib/news/service';
 import { useSettings } from '@/lib/settings';
-import { formatDate, isoWeek, startOfWeek, addDays, timeAgo, toISODate } from '@/lib/date';
+import { timeAgo } from '@/lib/date';
 import type { NewsArticle } from '@/types';
 import { ArticleDetail } from './ArticleDetail';
 import { Briefing } from './Briefing';
@@ -23,7 +23,16 @@ import { SourcesSheet } from './SourcesSheet';
 import { AccessNotice } from './AccessNotice';
 import { FEED_ERROR_TEXT } from '@/lib/news/service';
 
-type Tab = 'brief' | 'weekly' | 'all' | 'saved';
+type Tab = 'tech' | 'ai' | 'gaming' | 'anime' | 'sports' | 'economy';
+const TABS: { value: Tab; label: string; ids: string[] }[] = [
+  { value: 'tech', label: 'Technik', ids: ['tech', 'apple', 'dev', 'cloud', 'security', 'automation', 'science'] },
+  { value: 'ai', label: 'AI', ids: ['ai'] },
+  { value: 'gaming', label: 'Gaming', ids: ['gaming'] },
+  { value: 'anime', label: 'Anime', ids: ['anime'] },
+  { value: 'sports', label: 'Sport', ids: ['sports'] },
+  { value: 'economy', label: 'Wirtschaft', ids: ['economy', 'energy'] },
+];
+const TAB_KEY = 'pcc.newsTab';
 
 function ArticleRow({ a, related = 0, rank, onOpen }: { a: NewsArticle; related?: number; rank?: number; onOpen: (id: string) => void }) {
   const { interests } = useSettings();
@@ -51,10 +60,12 @@ function ArticleRow({ a, related = 0, rank, onOpen }: { a: NewsArticle; related?
 
 export function NewsPage() {
   const [params, setParams] = useSearchParams();
-  const [tab, setTab] = useState<Tab>('brief');
-  const [topic, setTopic] = useState('');
-  const [sort, setSort] = useState<'date' | 'relevance'>('date');
-  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [tab, setTabState] = useState<Tab>(() => {
+    const t = localStorage.getItem(TAB_KEY);
+    return TABS.some((x) => x.value === t) ? (t as Tab) : 'tech';
+  });
+  const setTab = (t: Tab) => { setTabState(t); localStorage.setItem(TAB_KEY, t); window.scrollTo({ top: 0 }); };
+  const [savedOpen, setSavedOpen] = useState(false);
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const [loading, setLoading] = useState<{ done: number; total: number } | null>(null);
   const settings = useSettings();
@@ -82,6 +93,12 @@ export function NewsPage() {
     } finally { setLoading(null); }
   };
 
+  // Einmalig: gespeicherte Artikel mit der neuen Hauptthema-Logik neu zuordnen
+  useEffect(() => {
+    if (localStorage.getItem('pcc.scoreV') === '3') return;
+    rescoreAll().then(() => localStorage.setItem('pcc.scoreV', '3')).catch(() => undefined);
+  }, []);
+
   // Optionale automatische Aktualisierung (nur bei geöffneter App, nur mit echten Quellen)
   useEffect(() => {
     if (!settings.newsAutoRefreshMinutes) return;
@@ -89,96 +106,30 @@ export function NewsPage() {
     return () => clearInterval(i);
   }, [settings.newsAutoRefreshMinutes]);
 
-  const enabledTopics = settings.interests.filter((i) => i.enabled);
-  const articles = useMemo(() => (data?.articles || []).filter((a) => !topic || a.topics.includes(topic)), [data, topic]);
+  const articles = data?.articles || [];
+  const saved = useMemo(() => (data?.articles || []).filter((a) => a.saved || a.favorite)
+    .sort((a, b) => (b.publishedAt || b.fetchedAt).localeCompare(a.publishedAt || a.fetchedAt)), [data]);
   const lastFetch = data?.sources.map((s) => s.lastFetchedAt || '').sort().pop();
   const errors = data?.sources.filter((s) => s.enabled && s.lastError).length || 0;
-
-  const ws = startOfWeek(new Date());
 
   let body: React.ReactNode;
   if (!data) body = <div className="py-20 text-center text-label3">Lade …</div>;
   else if (data.sources.length === 0) {
     body = <EmptyState icon="Newspaper" title="Persönliches News Center" text="Wähle seriöse Quellen zu deinen Interessen. Die App bewertet, sortiert und gruppiert Meldungen – ohne erfundene Inhalte."
       action={<Button icon="Plus" onClick={() => setSourcesOpen(true)}>Quellen einrichten</Button>} />;
-  } else if (tab === 'brief') {
-    const on = (id: string) => enabledTopics.some((i) => i.id === id);
-    const extras = topic === 'sports' ? <><FavoriteTeams onManage={() => setSheet('sports')} /><LeagueResults onManage={() => setSheet('sports')} /></>
-      : topic === 'anime' ? <><AnimeEpisodes onManage={() => setSheet('anime')} /><AnimeAnnouncements onManage={() => setSheet('anime')} /><AnimeSeason /></>
-      : topic === 'gaming' ? <FreeGames />
-      : !topic ? <>{on('sports') && <FavoriteTeams compact onManage={() => setSheet('sports')} />}{on('anime') && <><AnimeEpisodes compact onManage={() => setSheet('anime')} /><AnimeAnnouncements compact onManage={() => setSheet('anime')} /></>}{on('gaming') && <FreeGames compact />}</>
-      : null;
-    body = <Briefing articles={articles} onOpen={open} onRefresh={refresh} topic={topic || undefined} extras={extras} />;
-  } else if (tab === 'weekly') {
-    const weekArts = articles.filter((a) => (a.publishedAt || a.fetchedAt) >= new Date(Date.now() - 7 * 86400000).toISOString());
-    const section = (title: string, icon: string, ids: string[] | null, n = 4, extra?: (a: NewsArticle) => boolean) => {
-      const pool = weekArts.filter((a) => (!ids || a.topics.some((t) => ids.includes(t))) && (!extra || extra(a)));
-      const stories = topStories(pool, n);
-      if (!stories.length) return null;
-      return (
-        <section key={title} className="mb-6">
-          <h3 className="mb-1.5 flex items-center gap-1.5 px-1 text-[15px] font-semibold"><Icon name={icon} size={16} className="text-accent" />{title}</h3>
-          <div className="card divide-y divide-sep/20 overflow-hidden dark:divide-sep/40">
-            {stories.map(({ article, related }) => <ArticleRow key={article.id} a={article} related={related.length} onOpen={open} />)}
-          </div>
-        </section>
-      );
-    };
-    const future = /(kommende[nr]? woche|nächste[nr]? woche|next week|upcoming|ab (montag|dienstag|mittwoch|donnerstag|freitag)|wird .* vorgestellt|soll .* erscheinen|geplant|ankündig|to launch|will launch|release date|termin)/i;
-    const sections = [
-      section('Wichtigste Entwicklungen der Woche', 'Star', null, 5),
-      section('Neue Technologien & Trends', 'Cpu', ['tech', 'ai', 'apple', 'dev', 'cloud', 'automation', 'security']),
-      section('Politik & Wirtschaft', 'Landmark', ['politics', 'economy', 'energy']),
-      section('Wissenschaft & Forschung', 'FlaskConical', ['science', 'health']),
-      ...enabledTopics.filter((i) => !['tech', 'ai', 'politics', 'economy', 'science'].includes(i.id)).map((i) => section(i.label, 'Hash', [i.id], 3)),
-      section('Ausblick auf kommende Ereignisse', 'Telescope', null, 4, (a) => (a.eventDate ? a.eventDate >= toISODate(new Date()) : future.test(`${a.title} ${a.summary}`))),
-    ].filter(Boolean);
-    body = (
-      <>
-        <p className="mb-3 px-1 text-[13px] text-label3">Rückblick KW {isoWeek(new Date())} ({formatDate(toISODate(ws))} – {formatDate(toISODate(addDays(ws, 6)))}) · {weekArts.length} Artikel aus {new Set(weekArts.map((a) => a.sourceId)).size} Quellen. Der Ausblick basiert auf Ereignisdaten der Quellen bzw. auf Ankündigungs-Formulierungen in den Meldungen.</p>
-        {sections.length ? sections : <EmptyState icon="CalendarRange" title="Noch kein Wochenrückblick" text="Sobald über die Woche Artikel gesammelt wurden, entsteht hier der Rückblick." />}
-      </>
-    );
   } else {
-    let list = tab === 'saved' ? articles.filter((a) => a.saved || a.favorite) : articles;
-    if (unreadOnly) list = list.filter((a) => !a.read);
-    // Duplikate ausblenden: pro Cluster nur einen Artikel
-    const seen = new Map<string, number>();
-    const counts = new Map<string, number>();
-    list.forEach((a) => counts.set(a.clusterId || a.id, (counts.get(a.clusterId || a.id) || 0) + 1));
-    list = [...list].sort((a, b) => sort === 'relevance' ? b.relevance - a.relevance : (b.publishedAt || b.fetchedAt).localeCompare(a.publishedAt || a.fetchedAt))
-      .filter((a) => { const k = a.clusterId || a.id; if (tab !== 'saved' && seen.has(k)) return false; seen.set(k, 1); return true; });
-    const groups = new Map<string, NewsArticle[]>();
-    for (const a of list.slice(0, 200)) {
-      const k = sort === 'date' ? (a.publishedAt || a.fetchedAt).slice(0, 10) : 'all';
-      groups.set(k, [...(groups.get(k) || []), a]);
-    }
-    body = (
-      <>
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <Segmented size="sm" value={sort} onChange={setSort} options={[{ value: 'date', label: 'Neueste' }, { value: 'relevance', label: 'Relevanz' }]} />
-          <button aria-pressed={unreadOnly} onClick={() => setUnreadOnly(!unreadOnly)} className={clsx('tap h-8 rounded-full px-3 text-[13px] font-medium', unreadOnly ? 'bg-accent text-white' : 'bg-card')}>Nur ungelesen</button>
-          {tab === 'all' && list.some((a) => !a.read) && (
-            <button className="ml-auto text-[14px] text-accent" onClick={() => db.articles.bulkUpdate(list.filter((a) => !a.read).map((a) => ({ key: a.id, changes: { read: true } })))}>Alle als gelesen</button>
-          )}
-        </div>
-        {list.length === 0 ? <EmptyState icon={tab === 'saved' ? 'Bookmark' : 'Inbox'} title={tab === 'saved' ? 'Keine gespeicherten Artikel' : 'Keine Artikel'} text={tab === 'saved' ? 'Speichere Artikel oder markiere Favoriten.' : 'Ändere die Filter oder aktualisiere.'} />
-          : [...groups.entries()].map(([k, l]) => (
-            <section key={k} className="mb-5">
-              {sort === 'date' && <h3 className="mb-1.5 px-1 text-[15px] font-semibold">{formatDate(k, { weekday: true })}</h3>}
-              <div className="card divide-y divide-sep/20 overflow-hidden dark:divide-sep/40">
-                {l.map((a) => <ArticleRow key={a.id} a={a} related={tab === 'saved' ? 0 : (counts.get(a.clusterId || a.id) || 1) - 1} onOpen={open} />)}
-              </div>
-            </section>
-          ))}
-      </>
-    );
+    const t = TABS.find((x) => x.value === tab)!;
+    const extras = tab === 'sports' ? <><FavoriteTeams onManage={() => setSheet('sports')} /><LeagueResults onManage={() => setSheet('sports')} /></>
+      : tab === 'anime' ? <><AnimeEpisodes onManage={() => setSheet('anime')} /><AnimeAnnouncements onManage={() => setSheet('anime')} /><AnimeSeason /></>
+      : tab === 'gaming' ? <FreeGames />
+      : null;
+    body = <Briefing key={tab} articles={articles} onOpen={open} ids={t.ids} label={t.label} extras={extras} />;
   }
 
   return (
     <Page title="News" wide
       subtitle={data?.sources.length ? <span>{lastFetch ? `Aktualisiert ${timeAgo(lastFetch)}` : 'Noch nicht aktualisiert'} · {data.sources.filter((s) => s.enabled).length} Quellen{errors ? <span className="text-ios-red"> · {errors} mit Fehler</span> : ''}</span> : undefined}
-      actions={<><HeaderButtons /><IconButton icon="Rss" label="Quellen" onClick={() => setSourcesOpen(true)} /><IconButton icon="RefreshCw" label="Aktualisieren" onClick={refresh} className={loading ? 'animate-spin' : ''} /></>}>
+      actions={<><HeaderButtons /><IconButton icon="Bookmark" label="Gemerkt" onClick={() => setSavedOpen(true)} /><IconButton icon="Rss" label="Quellen" onClick={() => setSourcesOpen(true)} /><IconButton icon="RefreshCw" label="Aktualisieren" onClick={refresh} className={loading ? 'animate-spin' : ''} /></>}>
       {loading && (
         <div className="mb-3 flex items-center gap-2 text-[13px] text-label3" role="status">
           <Icon name="LoaderCircle" size={16} className="animate-spin" />Lade Quellen … {loading.done}/{loading.total}
@@ -187,19 +138,19 @@ export function NewsPage() {
       {data && data.sources.length > 0 && (
         <>
           <AccessNotice sources={data.sources} />
-          <Segmented<Tab> className="mb-3 md:max-w-md" value={tab} onChange={setTab}
-            options={[{ value: 'brief', label: 'Überblick' }, { value: 'weekly', label: 'Woche' }, { value: 'all', label: 'Alle' }, { value: 'saved', label: 'Gemerkt' }]} />
-          <div className="-mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 scrollbar-none md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
-            <button onClick={() => setTopic('')} className={clsx('tap h-8 shrink-0 rounded-full px-3 text-[13px] font-medium', !topic ? 'bg-label text-bg' : 'bg-card')}>Alle Themen</button>
-            {enabledTopics.map((i) => (
-              <button key={i.id} onClick={() => setTopic(topic === i.id ? '' : i.id)} className={clsx('tap h-8 shrink-0 rounded-full px-3 text-[13px] font-medium', topic === i.id ? 'bg-label text-bg' : 'bg-card')}>{i.label}</button>
-            ))}
-          </div>
+          <Segmented<Tab> dense className="mb-4 md:max-w-2xl" value={tab} onChange={setTab}
+            options={TABS.map((x) => ({ value: x.value, label: x.label }))} />
         </>
       )}
       {body}
       {openId && <ArticleDetail id={openId} onClose={close} onOpen={(id) => open(id)} autoRead={params.get('lesen') === '1'} />}
       <SourcesSheet open={sourcesOpen} onClose={() => setSourcesOpen(false)} />
+      <Sheet open={savedOpen} onClose={() => setSavedOpen(false)} title="Gemerkt" right={<button className="tap text-[17px] font-semibold text-accent" onClick={() => setSavedOpen(false)}>Fertig</button>}>
+        {saved.length === 0 ? <EmptyState icon="Bookmark" title="Keine gemerkten Artikel" text="Öffne einen Artikel und tippe auf „Speichern“, um ihn hier zu sammeln." />
+          : <div className="card divide-y divide-sep/20 overflow-hidden dark:divide-sep/40">
+            {saved.map((a) => <ArticleRow key={a.id} a={a} onOpen={(id) => { setSavedOpen(false); open(id); }} />)}
+          </div>}
+      </Sheet>
       <SportsSheet open={sheet === 'sports'} onClose={() => setSheet(null)} />
       <AnimeSheet open={sheet === 'anime'} onClose={() => setSheet(null)} />
     </Page>

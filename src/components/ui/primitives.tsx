@@ -95,12 +95,12 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
   );
 }
 
-export function Segmented<T extends string>({ value, onChange, options, className, size = 'md' }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; className?: string; size?: 'sm' | 'md' }) {
+export function Segmented<T extends string>({ value, onChange, options, className, size = 'md', dense }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; className?: string; size?: 'sm' | 'md'; dense?: boolean }) {
   return (
     <div role="tablist" className={clsx('flex rounded-[9px] bg-fill/20 p-[2px]', className)}>
       {options.map((o) => (
         <button key={o.value} role="tab" aria-selected={value === o.value} type="button" onClick={() => onChange(o.value)}
-          className={clsx('flex-1 whitespace-nowrap rounded-[7px] px-2.5 font-medium transition-all duration-200 max-[380px]:px-1.5',
+          className={clsx('whitespace-nowrap rounded-[7px] font-medium transition-all duration-200', dense ? 'flex-auto px-1.5 max-md:!text-[13px] max-[360px]:px-1 max-[360px]:!text-[12px] md:flex-1 md:px-2.5' : 'flex-1 px-2.5 max-[380px]:px-1.5',
             size === 'sm' ? 'h-7 text-[13px]' : 'h-8 text-[14px] max-[380px]:text-[13px]',
             value === o.value ? 'bg-white text-black shadow-[0_3px_8px_rgba(0,0,0,.12)] dark:bg-[#636366] dark:text-white' : 'text-label')}>
           {o.label}
