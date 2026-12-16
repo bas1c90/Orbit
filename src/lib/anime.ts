@@ -84,3 +84,65 @@ export async function searchAnime(q: string): Promise<AnimeMedia[]> {
 }
 
 export const STATUS_DE: Record<string, string> = { RELEASING: 'Läuft', FINISHED: 'Abgeschlossen', NOT_YET_RELEASED: 'Angekündigt', CANCELLED: 'Abgesagt', HIATUS: 'Pausiert' };
+
+/* ---------- Ankündigungen zu gefolgten Serien (Fortsetzungen über AniList-Beziehungen) ---------- */
+
+const SEASON_PLAN: Record<string, string> = { WINTER: 'Winter', SPRING: 'Frühjahr', SUMMER: 'Sommer', FALL: 'Herbst' };
+const MONTH = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+export const FORMAT_DE: Record<string, string> = { TV: 'Staffel', TV_SHORT: 'Kurzserie', MOVIE: 'Film', SPECIAL: 'Special', OVA: 'OVA', ONA: 'Web-Serie', MUSIC: 'Musikvideo' };
+
+export interface Sequel {
+  id: number; title: string; url: string; cover?: string; status?: string; format?: string;
+  /** So genau, wie AniList es weiß: „ab 12.04.2028“, „April 2028“, „Frühjahr 2028“, „2028“ oder „Termin noch offen“ */
+  when: string; sort: string;
+}
+export interface FollowUpdate { id: number; title: string; upcoming: Sequel[]; airing: Sequel[]; ownStatus?: string; ownWhen?: string }
+
+const REL = `id siteUrl status format season seasonYear title { romaji english } coverImage { medium } startDate { year month day }`;
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+function planText(m: any): { when: string; sort: string } {
+  const sd = m.startDate || {};
+  const pad = (n: number) => String(n).padStart(2, '0');
+  if (sd.year && sd.month && sd.day) return { when: `ab ${pad(sd.day)}.${pad(sd.month)}.${sd.year}`, sort: `${sd.year}-${pad(sd.month)}-${pad(sd.day)}` };
+  if (sd.year && sd.month) return { when: `${MONTH[sd.month - 1]} ${sd.year}`, sort: `${sd.year}-${pad(sd.month)}-99` };
+  const sy = m.seasonYear || sd.year;
+  if (m.season && sy) return { when: `${SEASON_PLAN[m.season]} ${sy}`, sort: `${sy}-${pad(['WINTER', 'SPRING', 'SUMMER', 'FALL'].indexOf(m.season) * 3 + 1)}-98` };
+  if (sd.year) return { when: `${sd.year}`, sort: `${sd.year}-99` };
+  return { when: 'Termin noch offen', sort: '9999' };
+}
+const toSequel = (m: any): Sequel => ({ id: m.id, title: m.title?.english || m.title?.romaji || '?', url: m.siteUrl || `https://anilist.co/anime/${m.id}`, cover: m.coverImage?.medium, status: m.status, format: m.format, ...planText(m) });
+
+/** Für jede gefolgte Serie: angekündigte (oder schon laufende) Fortsetzungen – über bis zu 4 Glieder der Fortsetzungs-Kette. */
+export async function followUpdates(ids: number[]): Promise<FollowUpdate[]> {
+  if (!ids.length) return [];
+  const byId = new Map<number, any>();
+  let todo = [...ids];
+  for (let depth = 0; depth < 4 && todo.length; depth++) {
+    const d = await gql(`query($ids:[Int]){ Page(page:1, perPage:50){ media(id_in:$ids, type:ANIME){ ${REL}
+      relations { edges { relationType node { ${REL} type } } } } } }`, { ids: todo.slice(0, 50) });
+    const list: any[] = d?.Page?.media || [];
+    list.forEach((m) => byId.set(m.id, m));
+    todo = [...new Set(list.flatMap((m) => (m.relations?.edges || [])
+      .filter((e: any) => e.relationType === 'SEQUEL' && e.node?.type === 'ANIME' && e.node.status !== 'CANCELLED')
+      .map((e: any) => e.node.id as number)))].filter((id) => !byId.has(id));
+  }
+  return ids.map((id) => {
+    const root = byId.get(id);
+    const upcoming: Sequel[] = []; const airing: Sequel[] = [];
+    const seen = new Set<number>([id]);
+    const walk = (m: any) => {
+      for (const e of m?.relations?.edges || []) {
+        if (e.relationType !== 'SEQUEL' || e.node?.type !== 'ANIME' || seen.has(e.node.id) || e.node.status === 'CANCELLED') continue;
+        seen.add(e.node.id);
+        if (e.node.status === 'NOT_YET_RELEASED') upcoming.push(toSequel(e.node));
+        else if (e.node.status === 'RELEASING' && !ids.includes(e.node.id)) airing.push(toSequel(e.node));
+        walk(byId.get(e.node.id));
+      }
+    };
+    walk(root);
+    upcoming.sort((a, b) => a.sort.localeCompare(b.sort));
+    const own = root && root.status === 'NOT_YET_RELEASED' ? planText(root).when : undefined;
+    return { id, title: root ? (root.title?.english || root.title?.romaji) : String(id), upcoming, airing, ownStatus: root?.status, ownWhen: own };
+  });
+}

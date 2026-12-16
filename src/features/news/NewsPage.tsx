@@ -16,7 +16,7 @@ import type { NewsArticle } from '@/types';
 import { ArticleDetail } from './ArticleDetail';
 import { Briefing } from './Briefing';
 import { FavoriteTeams, LeagueResults, SportsSheet } from './extras/SportsPanel';
-import { AnimeEpisodes, AnimeSeason, AnimeSheet } from './extras/AnimePanel';
+import { AnimeAnnouncements, AnimeEpisodes, AnimeSeason, AnimeSheet } from './extras/AnimePanel';
 import { FreeGames } from './extras/FreeGamesPanel';
 import { refreshRemote } from '@/lib/remote';
 import { SourcesSheet } from './SourcesSheet';
@@ -104,9 +104,9 @@ export function NewsPage() {
   } else if (tab === 'brief') {
     const on = (id: string) => enabledTopics.some((i) => i.id === id);
     const extras = topic === 'sports' ? <><FavoriteTeams onManage={() => setSheet('sports')} /><LeagueResults onManage={() => setSheet('sports')} /></>
-      : topic === 'anime' ? <><AnimeEpisodes onManage={() => setSheet('anime')} /><AnimeSeason /></>
+      : topic === 'anime' ? <><AnimeEpisodes onManage={() => setSheet('anime')} /><AnimeAnnouncements onManage={() => setSheet('anime')} /><AnimeSeason /></>
       : topic === 'gaming' ? <FreeGames />
-      : !topic ? <>{on('sports') && <FavoriteTeams compact onManage={() => setSheet('sports')} />}{on('anime') && <AnimeEpisodes compact onManage={() => setSheet('anime')} />}{on('gaming') && <FreeGames compact />}</>
+      : !topic ? <>{on('sports') && <FavoriteTeams compact onManage={() => setSheet('sports')} />}{on('anime') && <><AnimeEpisodes compact onManage={() => setSheet('anime')} /><AnimeAnnouncements compact onManage={() => setSheet('anime')} /></>}{on('gaming') && <FreeGames compact />}</>
       : null;
     body = <Briefing articles={articles} onOpen={open} onRefresh={refresh} topic={topic || undefined} extras={extras} />;
   } else if (tab === 'weekly') {

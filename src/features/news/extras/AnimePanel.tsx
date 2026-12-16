@@ -6,7 +6,7 @@ import { Button, List } from '@/components/ui/primitives';
 import { useFeedback } from '@/components/ui/feedback';
 import { setSettings, useSettings } from '@/lib/settings';
 import { useRemote } from '@/lib/remote';
-import { airingFor, airingPopular, currentSeason, nextSeason, SEASON_DE, searchAnime, seasonPopular, STATUS_DE, type AnimeMedia, type Airing } from '@/lib/anime';
+import { followUpdates, FORMAT_DE, airingFor, airingPopular, currentSeason, nextSeason, SEASON_DE, searchAnime, seasonPopular, STATUS_DE, type AnimeMedia, type Airing } from '@/lib/anime';
 import { Panel, SourceNote, TextButton, whenLabel } from './common';
 
 const sec = (ms: number) => Math.floor(ms / 1000);
@@ -111,6 +111,51 @@ export function AnimeEpisodes({ compact, onManage }: { compact?: boolean; onMana
       {!r.data ? <div className="card p-4 text-[14px] text-label3">{r.error ? `AniList nicht erreichbar: ${r.error}` : 'Lade Folgen …'}</div>
         : !r.data.length ? <div className="card p-4 text-[14px] text-label3">Zwischen vorgestern und nächster Woche keine Folgen.</div>
         : <ByDay list={r.data} follow={!ids.length} />}
+    </Panel>
+  );
+}
+
+/** Ankündigungen zu deinen Serien: neue Staffeln/Filme mit (grobem) Termin */
+export function AnimeAnnouncements({ compact, onManage }: { compact?: boolean; onManage: () => void }) {
+  const { animeFollow } = useSettings();
+  const ids = animeFollow.map((a) => a.id);
+  const r = useRemote('anime.ann.' + ids.join(','), () => followUpdates(ids), 360, ids.length > 0);
+  if (!ids.length) return null;
+  const rows = [...(r.data || [])].sort((a, b) => {
+    const k = (x: typeof a) => (x.airing.length ? '0' : x.ownWhen ? '1' : x.upcoming.length ? '2' + x.upcoming[0].sort : '9');
+    return k(a).localeCompare(k(b));
+  });
+  const shown = compact ? rows.filter((x) => x.airing.length || x.upcoming.length || x.ownWhen).slice(0, 3) : rows;
+  if (compact && !shown.length) return null;
+  return (
+    <Panel icon="Megaphone" color="text-ios-pink" title="Ankündigungen deiner Serien" action={compact ? undefined : <TextButton onClick={onManage}>Serien</TextButton>}
+      footer={<SourceNote source="AniList · Termine so genau, wie bisher angekündigt" at={r.at} error={r.error} loading={r.loading} />}>
+      {!r.data ? <div className="card p-4 text-[14px] text-label3">{r.error ? `AniList nicht erreichbar: ${r.error}` : 'Suche nach Ankündigungen …'}</div> : (
+        <ul className="card divide-y divide-sep/20 overflow-hidden dark:divide-sep/40">
+          {shown.map((x) => (
+            <li key={x.id} className="px-4 py-2.5">
+              <p className="truncate text-[16px] font-semibold">{x.title}</p>
+              {x.ownWhen && <p className="flex items-center gap-1.5 text-[14px] text-label2"><Icon name="CalendarClock" size={14} className="shrink-0 text-accent" />Startet {x.ownWhen}</p>}
+              {x.airing.map((q) => (
+                <div key={q.id} className="mt-0.5 flex items-center gap-2 text-[14px]">
+                  <Icon name="Play" size={14} className="shrink-0 text-ios-green" />
+                  <a href={q.url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate"><span className="font-medium text-ios-green">Läuft schon:</span> {q.title}</a>
+                  <FollowBtn m={{ id: q.id, title: q.title, url: q.url }} />
+                </div>
+              ))}
+              {x.upcoming.map((q) => (
+                <a key={q.id} href={q.url} target="_blank" rel="noopener noreferrer" className="mt-0.5 flex items-center gap-1.5 text-[14px] text-label2">
+                  <Icon name="Sparkles" size={14} className="shrink-0 text-ios-pink" />
+                  <span className="min-w-0 flex-1 truncate"><span className="font-medium text-label">{FORMAT_DE[q.format || ''] || 'Fortsetzung'} angekündigt</span> · {q.when}{q.title !== x.title ? ` · ${q.title}` : ''}</span>
+                </a>
+              ))}
+              {!x.ownWhen && !x.airing.length && !x.upcoming.length && (
+                <p className="text-[14px] text-label3">{x.ownStatus === 'RELEASING' ? 'Läuft gerade · noch keine Fortsetzung angekündigt' : 'Noch keine Fortsetzung angekündigt'}</p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
     </Panel>
   );
 }
