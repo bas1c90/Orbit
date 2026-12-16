@@ -5,7 +5,7 @@
 export interface AnimeMedia {
   id: number; title: string; cover?: string; url: string; status?: string; episodes?: number;
   nextEpisode?: { episode: number; at: number }; start?: string; season?: string; format?: string;
-  crunchyroll?: string; genres?: string[]; popularity?: number;
+  crunchyroll?: string; genres?: string[]; popularity?: number; romaji?: string;
 }
 export interface Airing { at: number; episode: number; media: AnimeMedia }
 
@@ -15,7 +15,7 @@ const FIELDS = `id siteUrl status episodes format season seasonYear genres
   coverImage { medium }
   startDate { year month day }
   nextAiringEpisode { airingAt episode }
-  externalLinks { site url }`;
+  externalLinks { site url } popularity`;
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 async function gql<T = any>(query: string, variables: Record<string, unknown>): Promise<T> {
@@ -36,7 +36,7 @@ export function toMedia(m: any): AnimeMedia {
   const sd = m.startDate;
   const cr = (m.externalLinks || []).find((l: any) => /crunchyroll/i.test(l.site || ''));
   return {
-    id: m.id, title: m.title?.english || m.title?.romaji || '?', cover: m.coverImage?.medium, url: m.siteUrl || `https://anilist.co/anime/${m.id}`,
+    id: m.id, title: m.title?.english || m.title?.romaji || '?', romaji: m.title?.romaji || undefined, popularity: m.popularity ?? undefined, cover: m.coverImage?.medium, url: m.siteUrl || `https://anilist.co/anime/${m.id}`,
     status: m.status, episodes: m.episodes ?? undefined, format: m.format, genres: m.genres,
     nextEpisode: m.nextAiringEpisode ? { episode: m.nextAiringEpisode.episode, at: m.nextAiringEpisode.airingAt } : undefined,
     start: sd?.year ? [sd.year, sd.month, sd.day].filter(Boolean).map((x: number) => String(x).padStart(2, '0')).join('-') : undefined,
@@ -79,7 +79,7 @@ export async function seasonPopular(season: string, year: number, perPage = 12):
 }
 
 export async function searchAnime(q: string): Promise<AnimeMedia[]> {
-  const d = await gql(`query($q:String){ Page(page:1, perPage:12){ media(search:$q, type:ANIME, isAdult:false, sort:POPULARITY_DESC){ ${FIELDS} } } }`, { q });
+  const d = await gql(`query($q:String){ Page(page:1, perPage:30){ media(search:$q, type:ANIME, isAdult:false, sort:POPULARITY_DESC){ ${FIELDS} } } }`, { q });
   return (d?.Page?.media || []).map(toMedia);
 }
 
@@ -96,8 +96,6 @@ export interface Sequel {
   /** So genau, wie AniList es weiß: „ab 12.04.2028“, „April 2028“, „Frühjahr 2028“, „2028“ oder „Termin noch offen“ */
   when: string; sort: string;
 }
-export interface FollowUpdate { id: number; title: string; upcoming: Sequel[]; airing: Sequel[]; ownStatus?: string; ownWhen?: string }
-
 const REL = `id siteUrl status format season seasonYear title { romaji english } coverImage { medium } startDate { year month day }`;
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -113,36 +111,98 @@ function planText(m: any): { when: string; sort: string } {
 }
 const toSequel = (m: any): Sequel => ({ id: m.id, title: m.title?.english || m.title?.romaji || '?', url: m.siteUrl || `https://anilist.co/anime/${m.id}`, cover: m.coverImage?.medium, status: m.status, format: m.format, ...planText(m) });
 
-/** Für jede gefolgte Serie: angekündigte (oder schon laufende) Fortsetzungen – über bis zu 4 Glieder der Fortsetzungs-Kette. */
-export async function followUpdates(ids: number[]): Promise<FollowUpdate[]> {
-  if (!ids.length) return [];
-  const byId = new Map<number, any>();
-  let todo = [...ids];
-  for (let depth = 0; depth < 4 && todo.length; depth++) {
-    const d = await gql(`query($ids:[Int]){ Page(page:1, perPage:50){ media(id_in:$ids, type:ANIME){ ${REL}
-      relations { edges { relationType node { ${REL} type } } } } } }`, { ids: todo.slice(0, 50) });
-    const list: any[] = d?.Page?.media || [];
-    list.forEach((m) => byId.set(m.id, m));
-    todo = [...new Set(list.flatMap((m) => (m.relations?.edges || [])
-      .filter((e: any) => e.relationType === 'SEQUEL' && e.node?.type === 'ANIME' && e.node.status !== 'CANCELLED')
-      .map((e: any) => e.node.id as number)))].filter((id) => !byId.has(id));
+/* ---------- Franchises: alle Staffeln, Filme & Specials einer Serie als ein Eintrag ---------- */
+
+const plain = (x: string) => x.normalize('NFD').replace(/[̀-ͯ]/g, '');
+/** Untertitel, die eine eigenständige Serie markieren (eigene Zählung) – bleiben getrennt. */
+const SEPARATE = /^(shipp?u+den|brotherhood)\b/i;
+const TAIL: RegExp[] = [
+  /\s+\d+(st|nd|rd|th)(\s+(season|part|cour))?$/i,
+  /\s+(the\s+)?(final\s+)?(season|staffel|part|cour)(\s*\d+)?$/i,
+  /\s+s\d+$/i,
+  /\s+(the\s+)?(movie|film|gekijouban|ova|oad|specials?|recap)(\s*\d+)?$/i,
+  /\s+the\s+final\s+chapters?$/i,
+  /\s+(ii|iii|iv|v|vi|vii|viii|ix|x)$/i,
+  /\s*[([][^)\]]*[)\]]$/,
+];
+function baseName(title: string, numbers: boolean): string {
+  let t = plain(title).replace(/[’`]/g, "'").trim().replace(/^gekijouban\s+/i, '');
+  const m = t.match(/^(.{3,}?)(?::\s|\s[-–]\s?)(.*)$/);
+  if (m) { const sep = m[2].match(SEPARATE); t = sep ? `${m[1]} ${sep[0]}` : m[1]; }
+  t = t.replace(/shipp?uu?den/i, 'Shippuden');
+  t = t.replace(/^(.{3,}?)\s+(the\s+)?(movie|film)\b.*$/i, '$1'); // „One Piece Film Red“, „Naruto the Movie 3“
+  for (let i = 0; i < 6; i++) {
+    const before = t;
+    for (const re of numbers ? [...TAIL, /\s+\d+$/] : TAIL) { const n = t.replace(re, '').trim(); if (n.length >= 2) t = n; }
+    if (t === before) break;
   }
-  return ids.map((id) => {
-    const root = byId.get(id);
-    const upcoming: Sequel[] = []; const airing: Sequel[] = [];
-    const seen = new Set<number>([id]);
-    const walk = (m: any) => {
-      for (const e of m?.relations?.edges || []) {
-        if (e.relationType !== 'SEQUEL' || e.node?.type !== 'ANIME' || seen.has(e.node.id) || e.node.status === 'CANCELLED') continue;
-        seen.add(e.node.id);
-        if (e.node.status === 'NOT_YET_RELEASED') upcoming.push(toSequel(e.node));
-        else if (e.node.status === 'RELEASING' && !ids.includes(e.node.id)) airing.push(toSequel(e.node));
-        walk(byId.get(e.node.id));
+  return t.replace(/[\s\-–:;,]+$/, '').trim() || title;
+}
+/** Anzeigename der Serie („JUJUTSU KAISEN Season 2“ → „Jujutsu Kaisen“) */
+export function franchiseName(title: string): string {
+  const t = baseName(title, false);
+  return t.length > 4 && t === t.toUpperCase() ? t.toLowerCase().replace(/(^|[\s(])\S/g, (c) => c.toUpperCase()) : t;
+}
+/** Vergleichsschlüssel; Staffel-, Film- und Teil-Zusätze fallen weg */
+export const franchiseKey = (title: string) => baseName(title, true).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const keysOf = (t: { english?: string | null; romaji?: string | null }) => [t.english, t.romaji].filter(Boolean).map((x) => franchiseKey(x as string));
+const shortest = (names: string[]) => names.reduce((a, b) => (b.length < a.length ? b : a));
+
+export interface FranchiseGroup { key: string; name: string; items: AnimeMedia[] }
+/** Suchergebnisse zu Serien zusammenfassen (gleicher Grundtitel, englisch oder romaji) */
+export function groupFranchises(list: AnimeMedia[]): FranchiseGroup[] {
+  const groups: { keys: Set<string>; items: AnimeMedia[] }[] = [];
+  for (const m of list) {
+    const ks = keysOf({ english: m.title, romaji: m.romaji });
+    const hit = groups.filter((g) => ks.some((k) => g.keys.has(k)));
+    const g = hit[0] || { keys: new Set<string>(), items: [] };
+    if (!hit.length) groups.push(g);
+    hit.slice(1).forEach((o) => { o.items.forEach((x) => g.items.push(x)); o.keys.forEach((k) => g.keys.add(k)); groups.splice(groups.indexOf(o), 1); });
+    g.items.push(m); ks.forEach((k) => g.keys.add(k));
+  }
+  return groups.map((g) => ({ key: [...g.keys][0], name: shortest(g.items.map((x) => franchiseName(x.title))), items: g.items }));
+}
+
+export interface FranchiseMember extends Sequel { episodes?: number }
+export interface Franchise { anchor: number; name: string; keys: string[]; members: FranchiseMember[] }
+
+const FR_TYPES = new Set(['SEQUEL', 'PREQUEL', 'SIDE_STORY', 'PARENT', 'SPIN_OFF', 'ALTERNATIVE']);
+
+/** Zu jeder gefolgten Serie alle zugehörigen Staffeln/Filme/Specials über AniList-Beziehungen sammeln. */
+export async function resolveFranchises(anchors: number[]): Promise<Franchise[]> {
+  if (!anchors.length) return [];
+  const byId = new Map<number, any>();
+  const load = async (ids: number[]) => {
+    const need = ids.filter((id) => !byId.has(id));
+    for (let i = 0; i < need.length; i += 50) {
+      const d = await gql(`query($ids:[Int]){ Page(page:1, perPage:50){ media(id_in:$ids, type:ANIME){ ${REL} episodes
+        relations { edges { relationType node { id type status title { romaji english } } } } } } }`, { ids: need.slice(i, i + 50) });
+      (d?.Page?.media || []).forEach((m: any) => byId.set(m.id, m));
+    }
+  };
+  const fr = anchors.map((a) => ({ anchor: a, keys: new Set<string>(), ids: new Set<number>([a]) }));
+  let todo = [...anchors];
+  for (let depth = 0; depth < 8 && todo.length; depth++) {
+    await load(todo);
+    const next = new Set<number>();
+    for (const f of fr) {
+      f.ids.forEach((id) => { const m = byId.get(id); if (m) keysOf(m.title || {}).forEach((k) => f.keys.add(k)); });
+      for (const id of [...f.ids]) {
+        for (const e of byId.get(id)?.relations?.edges || []) {
+          const n = e.node;
+          if (!n || n.type !== 'ANIME' || !FR_TYPES.has(e.relationType) || f.ids.has(n.id)) continue;
+          if (!keysOf(n.title || {}).some((k) => f.keys.has(k))) continue;
+          f.ids.add(n.id); if (!byId.has(n.id)) next.add(n.id);
+        }
       }
-    };
-    walk(root);
-    upcoming.sort((a, b) => a.sort.localeCompare(b.sort));
-    const own = root && root.status === 'NOT_YET_RELEASED' ? planText(root).when : undefined;
-    return { id, title: root ? (root.title?.english || root.title?.romaji) : String(id), upcoming, airing, ownStatus: root?.status, ownWhen: own };
+    }
+    todo = [...next];
+  }
+  await load(fr.flatMap((f) => [...f.ids]));
+  return fr.map((f) => {
+    const ms = [...f.ids].map((id) => byId.get(id)).filter((m) => m && m.status !== 'CANCELLED');
+    const members = ms.map((m) => ({ ...toSequel(m), episodes: m.episodes ?? undefined })).sort((a, b) => a.sort.localeCompare(b.sort));
+    const names = ms.map((m) => franchiseName(m.title?.english || m.title?.romaji || ''));
+    return { anchor: f.anchor, name: names.length ? shortest(names.filter(Boolean)) : String(f.anchor), keys: [...f.keys], members };
   });
 }
