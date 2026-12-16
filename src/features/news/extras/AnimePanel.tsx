@@ -165,7 +165,7 @@ export function AnimeSheet({ open, onClose }: { open: boolean; onClose: () => vo
       )}
       <label className="mb-2 mt-2 flex h-10 items-center gap-2 rounded-[10px] bg-fill/15 px-3">
         <Icon name="Search" size={17} className="text-label3" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Anime suchen (z. B. One Piece)" aria-label="Anime suchen" className="min-w-0 flex-1 bg-transparent text-[16px] outline-none" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Jeden Anime suchen (z. B. Jujutsu Kaisen)" aria-label="Anime suchen" className="min-w-0 flex-1 bg-transparent text-[16px] outline-none" />
       </label>
       <List header={res ? 'Suchergebnisse' : `Beliebt diese Season · ${SEASON_DE[c.season]} ${c.year}`} footer="Daten: AniList">
         {(err || season.error) && <p className="px-4 py-3 text-[14px] text-ios-orange">{err || season.error}</p>}
@@ -175,7 +175,7 @@ export function AnimeSheet({ open, onClose }: { open: boolean; onClose: () => vo
             <Cover m={m} size={32} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[16px]">{m.title}</span>
-              <span className="block truncate text-[13px] text-label3">{[STATUS_DE[m.status || ''], m.nextEpisode ? `Folge ${m.nextEpisode.episode}: ${whenLabel(new Date(m.nextEpisode.at * 1000))}` : '', m.crunchyroll ? 'Crunchyroll' : ''].filter(Boolean).join(' · ')}</span>
+              <span className="block truncate text-[13px] text-label3">{[m.season ? `${SEASON_DE[m.season.split(' ')[0]] || ''} ${m.season.split(' ')[1]}` : m.start?.slice(0, 4), STATUS_DE[m.status || ''], m.nextEpisode ? `Folge ${m.nextEpisode.episode}: ${whenLabel(new Date(m.nextEpisode.at * 1000))}` : '', m.crunchyroll ? 'Crunchyroll' : ''].filter(Boolean).join(' · ')}</span>
             </span>
             <FollowBtn m={m} />
           </div>
